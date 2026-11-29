@@ -1,0 +1,6 @@
+{
+  "name": "Petualangan Planet Luar Angkasa",
+  "description": "Media Pembelajaran Interaktif 3D Tata Surya untuk IPA SMP Kelas VII.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

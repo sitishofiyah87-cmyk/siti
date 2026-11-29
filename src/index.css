@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Orbitron", sans-serif;
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+}
+
+@layer base {
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background-color: #030614;
+    color: #f1f5f9;
+    font-family: "Plus Jakarta Sans", sans-serif;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Semi-opaque space cockpit surfaces (no backdrop-filter over WebGL canvas for software-WebGL safety) */
+.cockpit-panel {
+  background: linear-gradient(145deg, rgba(10, 18, 46, 0.9), rgba(6, 10, 28, 0.94));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.cockpit-card {
+  background: linear-gradient(155deg, rgba(15, 23, 56, 0.88), rgba(7, 13, 36, 0.94));
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cockpit-card:hover {
+  border-color: rgba(34, 211, 238, 0.68);
+  box-shadow: 0 0 24px rgba(6, 182, 212, 0.22);
+  transform: translateY(-2px);
+}
+
+.hologram-panel {
+  position: relative;
+  background: linear-gradient(180deg, rgba(6, 78, 115, 0.38), rgba(9, 20, 52, 0.93));
+  border: 1.5px solid rgba(34, 211, 238, 0.6);
+  box-shadow: 0 0 32px rgba(6, 182, 212, 0.2), inset 0 0 24px rgba(6, 182, 212, 0.12);
+  overflow: hidden;
+}
+
+.hologram-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(34, 211, 238, 0.045) 0px,
+    rgba(34, 211, 238, 0.045) 2px,
+    transparent 2px,
+    transparent 6px
+  );
+  pointer-events: none;
+}
+
+.hologram-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, rgba(34, 211, 238, 0.16), transparent);
+  animation: scanMove 4.5s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes scanMove {
+  0% { transform: translateY(-40px); }
+  100% { transform: translateY(600px); }
+}
+
+.btn-neon {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 55%, #7c3aed 100%);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 0 18px rgba(2, 132, 199, 0.35);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.btn-neon:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.55);
+  filter: brightness(1.08);
+}
+
+.btn-neon:active {
+  transform: scale(0.98);
+}
+
+.btn-outline-neon {
+  background: rgba(10, 20, 50, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #e0f2fe;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.btn-outline-neon:hover {
+  background: rgba(14, 116, 144, 0.32);
+  border-color: #22d3ee;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.25);
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-8px) rotate(1.5deg); }
+}
+
+.animate-float {
+  animation: floatSlow 3.6s ease-in-out infinite;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-fade-in {
+  animation: pageFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.title-glow {
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.45), 0 0 36px rgba(124, 58, 237, 0.38);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .hologram-scanline,
+  .page-fade-in {
+    animation: none !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(3, 6, 20, 0.7);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.35);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.65);
+}

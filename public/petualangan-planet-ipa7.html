@@ -1,0 +1,2949 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Petualangan Planet Luar Angkasa - MPI 3D IPA SMP Kelas VII</title>
+
+  <!-- Google Fonts: Orbitron (Futuristik) & Plus Jakarta Sans (Jelas dibaca siswa SMP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Orbitron', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            space: {
+              950: '#030614',
+              900: '#070d24',
+              800: '#0f1738',
+              cyan: '#00f0ff',
+              purple: '#9d4edd',
+              amber: '#ffb703',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #030614;
+      color: #f1f5f9;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Canvas 3D Fullscreen Persisten */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Glassmorphism Kokpit Pesawat Luar Angkasa */
+    .cockpit-panel {
+      background: linear-gradient(145deg, rgba(10, 18, 46, 0.82), rgba(6, 10, 28, 0.88));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .cockpit-card {
+      background: linear-gradient(155deg, rgba(15, 23, 56, 0.82), rgba(7, 13, 36, 0.9));
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .cockpit-card:hover {
+      border-color: rgba(0, 240, 255, 0.65);
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.22);
+      transform: translateY(-2px);
+    }
+
+    /* Panel Hologram 3D (Halaman Tujuan Pembelajaran) */
+    .hologram-panel {
+      position: relative;
+      background: linear-gradient(180deg, rgba(0, 240, 255, 0.12), rgba(9, 20, 52, 0.86));
+      border: 1.5px solid rgba(0, 240, 255, 0.65);
+      box-shadow: 0 0 30px rgba(0, 240, 255, 0.25), inset 0 0 24px rgba(0, 240, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .hologram-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 240, 255, 0.05) 0px,
+        rgba(0, 240, 255, 0.05) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+      pointer-events: none;
+    }
+
+    .hologram-scanline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 36px;
+      background: linear-gradient(180deg, transparent, rgba(0, 240, 255, 0.18), transparent);
+      animation: scanMove 4.5s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scanMove {
+      0% { top: -40px; }
+      100% { top: 100%; }
+    }
+
+    /* Tombol Futuristik */
+    .btn-neon {
+      background: linear-gradient(135deg, #00c6ff 0%, #0072ff 55%, #7b2cbf 100%);
+      border: 1px solid rgba(0, 240, 255, 0.7);
+      box-shadow: 0 0 18px rgba(0, 198, 255, 0.35);
+      transition: all 0.22s ease;
+    }
+
+    .btn-neon:hover {
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.65);
+      filter: brightness(1.1);
+    }
+
+    .btn-neon:active {
+      transform: scale(0.98);
+    }
+
+    .btn-outline-neon {
+      background: rgba(10, 20, 50, 0.72);
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      color: #e0f2fe;
+      transition: all 0.2s ease;
+    }
+
+    .btn-outline-neon:hover {
+      background: rgba(0, 240, 255, 0.16);
+      border-color: #00f0ff;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.3);
+    }
+
+    /* Animasi Melayang Kapten Astro */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    /* Transisi Antar Halaman */
+    .page-section {
+      display: none;
+      animation: pageFadeIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .page-section.active {
+      display: block;
+    }
+
+    @keyframes pageFadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Judul Futuristik Glow */
+    .title-glow {
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.55), 0 0 40px rgba(157, 78, 221, 0.45);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(3, 6, 20, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.35);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 240, 255, 0.65);
+    }
+
+    /* Pointer events pass-through di area 3D */
+    .pointer-pass {
+      pointer-events: none;
+    }
+    .pointer-auto {
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- CANVAS 3D THREE.JS FULLSCREEN PERSISTEN -->
+  <canvas id="bg-canvas" aria-label="Visualisasi 3D Galaksi dan Tata Surya"></canvas>
+
+  <!-- TOAST / NOTIFIKASI KUSTOM (Pengganti alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- MODAL KONFIRMASI KUSTOM (Pengganti confirm) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="cockpit-panel rounded-2xl max-w-md w-full p-6 border-cyan-400/50 text-center">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-full bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-2xl">🚀</div>
+      <h3 id="modal-title" class="font-display text-lg font-bold text-cyan-300 mb-2">Konfirmasi</h3>
+      <p id="modal-message" class="text-sm text-slate-300 mb-6 leading-relaxed"></p>
+      <div class="flex gap-3 justify-center">
+        <button id="modal-cancel" class="btn-outline-neon px-5 py-2.5 rounded-xl text-sm font-semibold">Batal</button>
+        <button id="modal-confirm" class="btn-neon px-5 py-2.5 rounded-xl text-sm font-bold text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PROFIL PENGEMBANG -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-md p-4">
+    <div class="cockpit-panel rounded-3xl max-w-lg w-full p-6 sm:p-7 relative border-cyan-400/50">
+      <button onclick="closeProfileModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-800/80 hover:bg-cyan-500/25 border border-cyan-400/30 flex items-center justify-center text-cyan-200 transition" aria-label="Tutup Profil">✕</button>
+      <div class="flex items-center gap-4 mb-5">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-purple-600/30 border border-cyan-400/50 flex items-center justify-center text-3xl shrink-0">👩‍🚀</div>
+        <div>
+          <span class="text-xs font-display tracking-widest uppercase text-cyan-300">Profil Pengembang MPI</span>
+          <h3 class="font-display text-xl font-bold text-white">Petualangan Planet Luar Angkasa</h3>
+        </div>
+      </div>
+      <div class="space-y-3 text-sm text-slate-200 bg-slate-900/65 p-4 rounded-2xl border border-cyan-400/20">
+        <div class="flex justify-between gap-2 border-b border-slate-700/60 pb-2">
+          <span class="text-slate-400">Mata Pelajaran</span>
+          <span class="font-semibold text-right">Ilmu Pengetahuan Alam (IPA)</span>
+        </div>
+        <div class="flex justify-between gap-2 border-b border-slate-700/60 pb-2">
+          <span class="text-slate-400">Sasaran Peserta Didik</span>
+          <span class="font-semibold text-right">SMP / MTs Kelas VII (Usia 11–13 Tahun)</span>
+        </div>
+        <div class="flex justify-between gap-2 border-b border-slate-700/60 pb-2">
+          <span class="text-slate-400">Materi Pokok</span>
+          <span class="font-semibold text-right">Bab VII: Bumi dan Tata Surya (8 Planet)</span>
+        </div>
+        <div class="flex justify-between gap-2 border-b border-slate-700/60 pb-2">
+          <span class="text-slate-400">Sumber Materi Utama</span>
+          <span class="font-semibold text-right">Buku IPA SMP/MTs Kelas VII (Edisi Revisi) & Science Focus 1</span>
+        </div>
+        <div class="flex justify-between gap-2">
+          <span class="text-slate-400">Teknologi MPI</span>
+          <span class="font-semibold text-cyan-300 text-right">HTML5, CSS3, JavaScript, Three.js 3D & Web Audio API</span>
+        </div>
+      </div>
+      <p class="text-xs text-slate-400 mt-4 leading-relaxed">
+        Dirancang dengan pendekatan eksplorasi game edukatif 3D untuk menumbuhkan rasa ingin tahu, kemandirian, ketelitian, dan tanggung jawab siswa saat menjelajahi karakteristik planet-planet di Tata Surya.
+      </p>
+      <div class="mt-5 flex justify-end">
+        <button onclick="closeProfileModal()" class="btn-neon px-6 py-2.5 rounded-xl font-bold text-sm text-white">Tutup Panel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HUD BAR PERSISTEN -->
+  <header id="top-hud" class="fixed top-0 left-0 right-0 z-40 px-3 sm:px-5 py-2.5 pointer-pass">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <!-- Kiri: Identitas & Nav Cepat (sembunyi di Cover) -->
+      <div id="hud-left" class="hidden items-center gap-2 sm:gap-3 cockpit-panel px-3 py-1.5 rounded-2xl pointer-auto">
+        <button onclick="navigateTo('dashboard')" class="flex items-center gap-2 hover:text-cyan-300 transition" title="Ke Menu Utama">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center text-base shadow">🚀</span>
+          <div class="hidden sm:block text-left leading-tight">
+            <div class="font-display text-[11px] font-bold text-cyan-300 tracking-wider">ASTRO-HUD</div>
+            <div id="hud-student-name" class="text-xs font-semibold text-white truncate max-w-[130px]">Astronaut Muda</div>
+          </div>
+        </button>
+        <div class="h-6 w-px bg-cyan-400/25 hidden sm:block"></div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 font-bold flex items-center gap-1">
+            ⭐ <span id="hud-score">0</span>
+          </span>
+          <span class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-bold hidden md:flex items-center gap-1">
+            🪐 <span id="hud-missions">0/8</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Kanan: Tombol Cepat & Audio Toggle (Audio selalu tampil) -->
+      <div class="ml-auto flex items-center gap-2 pointer-auto">
+        <button id="hud-map-btn" onclick="navigateTo('peta')" class="hidden cockpit-panel hover:border-cyan-400 px-3 py-2 rounded-xl text-xs font-bold text-cyan-200 transition items-center gap-1.5">
+          🗺️ <span class="hidden sm:inline">Peta</span>
+        </button>
+        <button id="hud-home-btn" onclick="navigateTo('dashboard')" class="hidden cockpit-panel hover:border-cyan-400 px-3 py-2 rounded-xl text-xs font-bold text-slate-200 transition items-center gap-1.5">
+          🏠 <span class="hidden sm:inline">Menu</span>
+        </button>
+        <button id="audio-toggle-btn" onclick="toggleAudio()" class="cockpit-panel hover:border-cyan-400 px-3 py-2 rounded-xl text-xs font-bold text-cyan-300 flex items-center gap-1.5 transition" title="Aktifkan / Nonaktifkan Suara">
+          <span id="audio-icon">🔊</span>
+          <span id="audio-label" class="hidden sm:inline">Suara Aktif</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTROL KAMERA 3D MENGAMBANG (Hanya tampil di Halaman Peta & Materi) -->
+  <div id="camera-controls" class="fixed bottom-4 left-4 z-30 hidden flex-wrap items-center gap-1.5 cockpit-panel p-2 rounded-2xl pointer-auto">
+    <button onclick="zoom3D(-1)" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 font-bold text-base flex items-center justify-center transition" title="Perbesar (Zoom In)">+</button>
+    <button onclick="zoom3D(1)" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 font-bold text-base flex items-center justify-center transition" title="Perkecil (Zoom Out)">−</button>
+    <button onclick="resetCamera3D()" class="px-2.5 h-9 rounded-xl bg-slate-800/80 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 font-semibold text-xs flex items-center justify-center transition" title="Reset Kamera">↺ Reset</button>
+    <button id="pause-rot-btn" onclick="toggleRotation3D()" class="px-2.5 h-9 rounded-xl bg-slate-800/80 hover:bg-cyan-500/25 border border-cyan-400/30 text-amber-300 font-semibold text-xs flex items-center justify-center transition" title="Jeda / Putar Rotasi">⏸ Jeda</button>
+  </div>
+
+  <!-- KONTENER UTAMA HALAMAN -->
+  <main class="relative z-10 min-h-screen w-full pointer-pass">
+
+    <!-- =========================================================
+         HALAMAN 1: COVER / PEMBUKA
+    ========================================================== -->
+    <section id="page-cover" class="page-section active min-h-screen flex items-center justify-center px-4 py-16">
+      <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-center pointer-auto">
+        <!-- Kolom Kiri: Kapten Astro SVG -->
+        <div class="md:col-span-5 flex flex-col items-center">
+          <div class="relative animate-float w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full bg-cyan-500/20 blur-2xl"></div>
+            <!-- SVG Kapten Astro Ramah -->
+            <svg viewBox="0 0 220 220" class="w-full h-full drop-shadow-[0_10px_25px_rgba(0,240,255,0.4)]" xmlns="http://www.w3.org/2000/svg">
+              <!-- Jetpack -->
+              <rect x="64" y="106" width="92" height="62" rx="16" fill="#334155" stroke="#38bdf8" stroke-width="3"/>
+              <!-- Api Jetpack -->
+              <path d="M80 168 L88 198 L96 168 Z" fill="#fb923c">
+                <animate attributeName="d" values="M80 168 L88 198 L96 168 Z;M80 168 L88 206 L96 168 Z;M80 168 L88 198 L96 168 Z" dur="0.45s" repeatCount="indefinite"/>
+              </path>
+              <path d="M124 168 L132 198 L140 168 Z" fill="#fb923c">
+                <animate attributeName="d" values="M124 168 L132 206 L140 168 Z;M124 168 L132 196 L140 168 Z;M124 168 L132 206 L140 168 Z" dur="0.45s" repeatCount="indefinite"/>
+              </path>
+              <!-- Badan Astronaut -->
+              <rect x="74" y="104" width="72" height="68" rx="26" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+              <!-- Panel Dada -->
+              <rect x="90" y="120" width="40" height="24" rx="7" fill="#0f172a" stroke="#00f0ff" stroke-width="2"/>
+              <circle cx="101" cy="132" r="4" fill="#22c55e"/>
+              <circle cx="113" cy="132" r="4" fill="#38bdf8"/>
+              <rect x="120" y="128" width="6" height="8" rx="2" fill="#f59e0b"/>
+              <!-- Tangan Kiri & Kanan (Melambai) -->
+              <path d="M74 120 Q46 112 42 86" stroke="#f8fafc" stroke-width="18" stroke-linecap="round" fill="none"/>
+              <circle cx="42" cy="84" r="10" fill="#38bdf8"/>
+              <path d="M146 122 Q170 132 174 152" stroke="#f8fafc" stroke-width="18" stroke-linecap="round" fill="none"/>
+              <circle cx="174" cy="154" r="10" fill="#38bdf8"/>
+              <!-- Kaki -->
+              <rect x="84" y="164" width="20" height="28" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+              <rect x="116" y="164" width="20" height="28" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+              <!-- Helm -->
+              <circle cx="110" cy="70" r="44" fill="#f8fafc" stroke="#38bdf8" stroke-width="4"/>
+              <!-- Antena -->
+              <line x1="110" y1="26" x2="110" y2="12" stroke="#38bdf8" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="110" cy="10" r="5" fill="#00f0ff"/>
+              <!-- Kaca Visor -->
+              <rect x="78" y="45" width="64" height="46" rx="22" fill="#0f172a" stroke="#00f0ff" stroke-width="2.5"/>
+              <!-- Wajah Ramah di dalam Visor -->
+              <circle cx="98" cy="66" r="4.5" fill="#38bdf8"/>
+              <circle cx="122" cy="66" r="4.5" fill="#38bdf8"/>
+              <path d="M101 77 Q110 85 119 77" stroke="#00f0ff" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <!-- Kilau Visor -->
+              <path d="M88 53 Q96 49 104 52" stroke="rgba(255,255,255,0.6)" stroke-width="3" stroke-linecap="round" fill="none"/>
+            </svg>
+          </div>
+          <div class="cockpit-panel px-4 py-2 rounded-2xl text-center -mt-2 max-w-xs">
+            <p class="text-xs text-cyan-300 font-bold">Kapten Astro:</p>
+            <p class="text-xs text-slate-200">"Halo Astronaut Muda! Siap menjelajahi 8 planet di Tata Surya kita?"</p>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Judul & Form Nama -->
+        <div class="md:col-span-7 cockpit-panel rounded-3xl p-6 sm:p-8 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-xs font-bold mb-4">
+            <span>🌌</span> MEDIA PEMBELAJARAN INTERAKTIF 3D • IPA SMP KELAS VII
+          </div>
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white title-glow leading-tight mb-3">
+            PETUALANGAN PLANET <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-sky-400 to-purple-400">LUAR ANGKASA</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-300 mb-6 leading-relaxed">
+            Jelajahi keajaiban Tata Surya secara interaktif dalam tampilan 3D! Amati planet Terestrial &amp; Jovian, selesaikan misi luar angkasa, kumpulkan poin, dan raih lencana Astronaut terbaikmu.
+          </p>
+
+          <!-- Input Nama Siswa -->
+          <div class="mb-5 text-left">
+            <label for="student-name-input" class="block text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">
+              Identitas Astronaut Muda
+            </label>
+            <input
+              id="student-name-input"
+              type="text"
+              maxlength="32"
+              placeholder="Masukkan Nama Astronaut Muda..."
+              class="w-full px-4 py-3.5 rounded-2xl bg-slate-900/85 border border-cyan-400/40 focus:border-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-400/30 text-white placeholder-slate-400 text-sm sm:text-base font-medium transition"
+            />
+          </div>
+
+          <!-- Tombol Aksi Cover -->
+          <div class="flex flex-col sm:flex-row gap-3">
+            <button onclick="startAdventure()" class="btn-neon flex-1 px-6 py-4 rounded-2xl font-display font-bold text-sm sm:text-base text-white tracking-wide flex items-center justify-center gap-2">
+              <span>🚀</span> MULAI PETUALANGAN
+            </button>
+            <button onclick="navigateTo('petunjuk')" class="btn-outline-neon px-6 py-4 rounded-2xl font-display font-bold text-sm text-cyan-200 flex items-center justify-center gap-2">
+              <span>📘</span> PETUNJUK
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 2: DASHBOARD / MENU UTAMA
+    ========================================================== -->
+    <section id="page-dashboard" class="page-section min-h-screen pt-20 pb-12 px-4">
+      <div class="max-w-6xl mx-auto pointer-auto">
+        <!-- Header Sapaan Kapten Astro + Status -->
+        <div class="cockpit-panel rounded-3xl p-5 sm:p-6 mb-6 flex flex-col lg:flex-row items-center justify-between gap-5">
+          <div class="flex items-center gap-4 text-center sm:text-left flex-col sm:flex-row">
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/25 to-purple-600/30 border border-cyan-400/50 flex items-center justify-center text-3xl shrink-0 animate-float">👨‍🚀</div>
+            <div>
+              <div class="text-xs font-display tracking-widest text-cyan-300 uppercase">Pusat Kendali Pesawat Luar Angkasa</div>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+                Selamat Datang, <span id="dash-student-name" class="text-cyan-300">Astronaut Muda</span>!
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                Kapten Astro siap memandumu. Pilih menu di bawah untuk memulai eksplorasi planet-planet Tata Surya!
+              </p>
+            </div>
+          </div>
+
+          <!-- 3 Panel Status Singkat -->
+          <div class="grid grid-cols-3 gap-2.5 w-full lg:w-auto shrink-0">
+            <div class="bg-slate-900/75 border border-amber-400/35 rounded-2xl px-3.5 py-2.5 text-center">
+              <div class="text-[11px] text-slate-400">Skor Saat Ini</div>
+              <div id="dash-score" class="font-display text-lg sm:text-xl font-black text-amber-300">0</div>
+            </div>
+            <div class="bg-slate-900/75 border border-emerald-400/35 rounded-2xl px-3.5 py-2.5 text-center">
+              <div class="text-[11px] text-slate-400">Misi Selesai</div>
+              <div id="dash-missions" class="font-display text-lg sm:text-xl font-black text-emerald-300">0 / 8</div>
+            </div>
+            <div class="bg-slate-900/75 border border-purple-400/35 rounded-2xl px-3.5 py-2.5 text-center">
+              <div class="text-[11px] text-slate-400">Evaluasi</div>
+              <div id="dash-eval-status" class="font-display text-xs sm:text-sm font-bold text-purple-300 mt-1">Belum</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 Menu Utama -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <button onclick="navigateTo('petunjuk')" class="cockpit-card rounded-3xl p-5 text-left group flex flex-col justify-between">
+            <div>
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">📘</div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">Petunjuk Penggunaan</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Pelajari cara menggerakkan kamera 3D, memilih planet, menjalankan misi, dan mengumpulkan poin.</p>
+            </div>
+            <div class="mt-4 text-xs font-bold text-cyan-300 flex items-center gap-1">Buka Panduan <span>→</span></div>
+          </button>
+
+          <button onclick="navigateTo('tujuan')" class="cockpit-card rounded-3xl p-5 text-left group flex flex-col justify-between">
+            <div>
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🎯</div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">Tujuan Pembelajaran</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Lihat target pencapaian belajarmu dalam tampilan panel hologram 3D futuristik.</p>
+            </div>
+            <div class="mt-4 text-xs font-bold text-cyan-300 flex items-center gap-1">Lihat Hologram <span>→</span></div>
+          </button>
+
+          <button onclick="openMaterial(0)" class="cockpit-card rounded-3xl p-5 text-left group flex flex-col justify-between">
+            <div>
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">🪐</div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">Materi Pembelajaran</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Amati 8 planet secara 3D 360°, pelajari data fisik, karakteristik utama, dan fakta sains menarik.</p>
+            </div>
+            <div class="mt-4 text-xs font-bold text-cyan-300 flex items-center gap-1">Eksplorasi Planet <span>→</span></div>
+          </button>
+
+          <button onclick="navigateTo('peta')" class="cockpit-card rounded-3xl p-5 text-left group flex flex-col justify-between border-cyan-400/50">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl group-hover:scale-110 transition">🗺️</div>
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold uppercase">Utama</span>
+              </div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">Peta Petualangan</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Lihat simulasi Tata Surya 3D, pilih planet tujuanmu, dan selesaikan 8 misi eksplorasi!</p>
+            </div>
+            <div class="mt-4 text-xs font-bold text-emerald-300 flex items-center gap-1">Masuk Peta 3D <span>→</span></div>
+          </button>
+
+          <button onclick="navigateTo('evaluasi')" class="cockpit-card rounded-3xl p-5 text-left group flex flex-col justify-between">
+            <div>
+              <div class="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">📝</div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">Evaluasi Pembelajaran</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Uji pemahamanmu dengan 10 soal pilihan ganda bertingkat dari Mudah, Sedang, hingga Sulit.</p>
+            </div>
+            <div class="mt-4 text-xs font-bold text-purple-300 flex items-center gap-1">Mulai Evaluasi <span>→</span></div>
+          </button>
+
+          <button onclick="openProfileModal()" class="cockpit-card rounded-3xl p-5 text-left group flex flex-col justify-between">
+            <div>
+              <div class="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">👩‍🚀</div>
+              <h3 class="font-display text-lg font-bold text-white mb-1">Profil Pengembang</h3>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">Informasi pengembang MPI, kurikulum IPA SMP Kelas VII, dan sumber materi ilmiah.</p>
+            </div>
+            <div class="mt-4 text-xs font-bold text-amber-300 flex items-center gap-1">Lihat Profil <span>→</span></div>
+          </button>
+        </div>
+
+        <!-- Pintasan Lihat Hasil jika sudah ada progres -->
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 cockpit-panel rounded-2xl px-5 py-3.5">
+          <p class="text-xs sm:text-sm text-slate-300">
+            Ingin melihat laporan skor dan lencana astronautmu saat ini?
+          </p>
+          <button onclick="navigateTo('hasil')" class="btn-outline-neon px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-cyan-200">
+            🏆 Lihat Laporan Hasil Petualangan
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 3: PETUNJUK PERMAINAN
+    ========================================================== -->
+    <section id="page-petunjuk" class="page-section min-h-screen pt-20 pb-12 px-4">
+      <div class="max-w-5xl mx-auto pointer-auto">
+        <div class="text-center mb-6">
+          <span class="text-xs font-display tracking-widest text-cyan-300 uppercase">Panduan Astronaut Muda</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white title-glow mt-1">PETUNJUK PERMAINAN</h2>
+          <p class="text-sm text-slate-300 mt-1">Ikuti 6 langkah mudah berikut untuk menjalankan misi eksplorasi luar angkasamu!</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-7">
+          <div class="cockpit-card rounded-2xl p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-display font-bold text-cyan-300 flex items-center justify-center">1</span>
+              <span class="text-2xl">🖱️</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-sm mb-1.5">Amati &amp; Putar Planet 3D</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Geser (drag) layar dengan mouse atau jarimu pada halaman Materi &amp; Peta untuk memutar planet 360°. Gunakan tombol <b>+ / −</b> untuk memperbesar atau memperkecil.</p>
+          </div>
+
+          <div class="cockpit-card rounded-2xl p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-display font-bold text-cyan-300 flex items-center justify-center">2</span>
+              <span class="text-2xl">🗺️</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-sm mb-1.5">Pilih Planet di Peta</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Buka <b>Peta Petualangan</b> untuk melihat 8 planet yang mengorbit Matahari. Pilih planet mana saja yang ingin kamu pelajari atau selesaikan misinya.</p>
+          </div>
+
+          <div class="cockpit-card rounded-2xl p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-display font-bold text-cyan-300 flex items-center justify-center">3</span>
+              <span class="text-2xl">📖</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-sm mb-1.5">Pelajari Materi Planet</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Baca kategori planet (Terestrial / Jovian), data fisik lengkap, karakteristik utama, serta kotak <b>Tahukah Kamu?</b> sebelum memulai misi.</p>
+          </div>
+
+          <div class="cockpit-card rounded-2xl p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-display font-bold text-cyan-300 flex items-center justify-center">4</span>
+              <span class="text-2xl">🚀</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-sm mb-1.5">Jalankan Misi Planet</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Setiap planet memiliki 2 tantangan seru. Pilih jawaban yang tepat lalu klik <b>Periksa Jawaban</b>. Selesaikan keduanya agar planet bertanda <b>Misi Selesai ✓</b>.</p>
+          </div>
+
+          <div class="cockpit-card rounded-2xl p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-display font-bold text-cyan-300 flex items-center justify-center">5</span>
+              <span class="text-2xl">📝</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-sm mb-1.5">Kerjakan Evaluasi Akhir</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Uji kemampuanmu dengan 10 soal pilihan ganda bertingkat (Mudah, Sedang, Sulit). Setiap jawaban langsung menampilkan umpan balik dan penjelasan ilmiah.</p>
+          </div>
+
+          <div class="cockpit-card rounded-2xl p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <span class="w-9 h-9 rounded-xl bg-amber-500/25 border border-amber-400/50 font-display font-bold text-amber-300 flex items-center justify-center">6</span>
+              <span class="text-2xl">🏅</span>
+            </div>
+            <h3 class="font-display font-bold text-white text-sm mb-1.5">Kumpulkan Poin &amp; Lencana</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">Dapatkan <b>+15 poin</b> per tantangan misi benar, bonus <b>+20 poin</b> per planet selesai, dan <b>+10 poin</b> per soal evaluasi benar untuk meraih Lencana Komandan Galaksi!</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="navigateTo('dashboard')" class="btn-outline-neon px-6 py-3 rounded-2xl font-display font-bold text-sm">
+            ← Kembali ke Menu
+          </button>
+          <button onclick="navigateTo('peta')" class="btn-neon px-7 py-3 rounded-2xl font-display font-bold text-sm text-white">
+            🗺️ Mulai Eksplorasi
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 4: TUJUAN PEMBELAJARAN (PANEL HOLOGRAM 3D)
+    ========================================================== -->
+    <section id="page-tujuan" class="page-section min-h-screen pt-20 pb-12 px-4">
+      <div class="max-w-4xl mx-auto pointer-auto">
+        <div class="hologram-panel rounded-3xl p-6 sm:p-8">
+          <div class="hologram-scanline"></div>
+          <div class="relative z-10">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/35 pb-4 mb-6">
+              <div>
+                <div class="text-xs font-display tracking-widest text-cyan-300 uppercase">Proyeksi Hologram • IPA SMP Kelas VII</div>
+                <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white title-glow mt-1">TUJUAN PEMBELAJARAN</h2>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-cyan-400/20 border border-cyan-300/60 text-cyan-200 text-xs font-display font-bold">
+                BAB VII: BUMI &amp; TATA SURYA
+              </span>
+            </div>
+
+            <p class="text-sm sm:text-base text-cyan-100 mb-5 leading-relaxed">
+              Setelah menyelesaikan petualangan eksplorasi 3D ini, peserta didik diharapkan mampu:
+            </p>
+
+            <div class="space-y-3.5 mb-7">
+              <div class="flex items-start gap-3.5 bg-slate-950/55 border border-cyan-400/30 rounded-2xl p-4">
+                <span class="w-8 h-8 rounded-xl bg-cyan-500/25 border border-cyan-300/60 font-display font-bold text-cyan-200 flex items-center justify-center shrink-0">01</span>
+                <div>
+                  <h4 class="font-bold text-white text-sm sm:text-base">Memahami Konsep Sistem Tata Surya &amp; Pengelompokan Planet</h4>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Memahami kedudukan Matahari dan 8 planet serta membedakan kelompok <b>Planet Terestrial (batuan/kuno)</b> dan <b>Planet Jovian (gas raksasa)</b> berdasarkan ukuran dan zat penyusunnya.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3.5 bg-slate-950/55 border border-cyan-400/30 rounded-2xl p-4">
+                <span class="w-8 h-8 rounded-xl bg-cyan-500/25 border border-cyan-300/60 font-display font-bold text-cyan-200 flex items-center justify-center shrink-0">02</span>
+                <div>
+                  <h4 class="font-bold text-white text-sm sm:text-base">Mengidentifikasi Karakteristik Setiap Planet</h4>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Mengenali massa, diameter, kandungan atmosfer, gravitasi, suhu permukaan, periode rotasi, jarak (SA), periode revolusi, serta jumlah satelit dan cincin dari Merkurius hingga Neptunus.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3.5 bg-slate-950/55 border border-cyan-400/30 rounded-2xl p-4">
+                <span class="w-8 h-8 rounded-xl bg-cyan-500/25 border border-cyan-300/60 font-display font-bold text-cyan-200 flex items-center justify-center shrink-0">03</span>
+                <div>
+                  <h4 class="font-bold text-white text-sm sm:text-base">Menjelaskan Fenomena Ilmiah &amp; Faktor Pendukung Kehidupan</h4>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Menjelaskan alasan Venus lebih panas dari Merkurius akibat efek atmosfer, gerak retrograde, keunikan 6 faktor pendukung kehidupan di Bumi, hingga warna merah berkarat Mars.</p>
+                </div>
+              </div>
+
+              <div class="flex items-start gap-3.5 bg-slate-950/55 border border-cyan-400/30 rounded-2xl p-4">
+                <span class="w-8 h-8 rounded-xl bg-cyan-500/25 border border-cyan-300/60 font-display font-bold text-cyan-200 flex items-center justify-center shrink-0">04</span>
+                <div>
+                  <h4 class="font-bold text-white text-sm sm:text-base">Menyelesaikan Misi &amp; Menumbuhkan Sikap Ilmiah</h4>
+                  <p class="text-xs sm:text-sm text-slate-300 mt-0.5">Menjawab tantangan misi dan evaluasi secara mandiri, teliti, penuh rasa ingin tahu, serta pantang menyerah seperti kisah ilmuwan Asaph Hall.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-between gap-3">
+              <button onclick="navigateTo('dashboard')" class="btn-outline-neon px-5 py-3 rounded-2xl font-display font-bold text-sm">
+                ← Kembali
+              </button>
+              <button onclick="navigateTo('peta')" class="btn-neon px-6 py-3 rounded-2xl font-display font-bold text-sm text-white">
+                Lanjut ke Peta Petualangan →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 5: PETA PETUALANGAN (TATA SURYA 3D)
+    ========================================================== -->
+    <section id="page-peta" class="page-section min-h-screen pt-16 pb-20 px-3 sm:px-5">
+      <div class="max-w-7xl mx-auto">
+        <!-- Header Peta & Progress Bar -->
+        <div class="cockpit-panel rounded-2xl p-4 mb-4 pointer-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] font-display tracking-widest text-cyan-300 uppercase">Simulasi Tata Surya 3D Interaktif</div>
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white">PETA PETUALANGAN PLANET</h2>
+            <p class="text-xs text-slate-300">Geser layar latar 3D untuk memutar orbit Tata Surya, lalu pilih planet tujuanmu!</p>
+          </div>
+          <div class="w-full md:w-72">
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-cyan-200">Progres Eksplorasi Misi</span>
+              <span id="map-progress-text" class="text-emerald-300">0 dari 8 planet</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-800 border border-cyan-400/30 overflow-hidden">
+              <div id="map-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Area Spacer untuk melihat Tata Surya 3D di tengah -->
+        <div class="h-44 sm:h-56 md:h-64 w-full pointer-pass flex items-end justify-center pb-2">
+          <div class="px-3 py-1 rounded-full bg-slate-950/60 border border-cyan-400/25 text-[11px] text-cyan-200/90 backdrop-blur-sm">
+            ✨ Drag area ruang angkasa untuk memutar simulasi 3D Tata Surya
+          </div>
+        </div>
+
+        <!-- Grid 8 Kartu Planet -->
+        <div id="planet-map-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pointer-auto mb-6">
+          <!-- Diisi dinamis oleh JS -->
+        </div>
+
+        <!-- Tombol Bawah Peta -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pointer-auto">
+          <button onclick="navigateTo('dashboard')" class="btn-outline-neon px-5 py-3 rounded-2xl font-display font-bold text-xs sm:text-sm">
+            ← Kembali ke Menu Utama
+          </button>
+          <button onclick="navigateTo('evaluasi')" class="btn-neon px-6 py-3 rounded-2xl font-display font-bold text-xs sm:text-sm text-white">
+            📝 Ke Evaluasi Akhir →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 6: MATERI PEMBELAJARAN (EKSPLORASI PLANET 3D)
+    ========================================================== -->
+    <section id="page-materi" class="page-section min-h-screen pt-16 pb-20 px-3 sm:px-5">
+      <div class="max-w-7xl mx-auto">
+        <!-- Bar Pemilih 8 Planet -->
+        <div class="cockpit-panel rounded-2xl p-2.5 mb-4 pointer-auto overflow-x-auto">
+          <div id="material-planet-tabs" class="flex items-center gap-1.5 min-w-max">
+            <!-- Diisi dinamis JS -->
+          </div>
+        </div>
+
+        <!-- Layout 2 Kolom: Kiri (Area Planet 3D), Kanan (Panel Materi Lengkap) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Kolom Kiri: Area Kosong untuk Planet 3D Interaktif -->
+          <div class="lg:col-span-5 h-64 sm:h-72 lg:h-[520px] flex flex-col justify-between pointer-pass">
+            <div class="inline-flex items-center gap-2 self-start px-3 py-1.5 rounded-xl bg-slate-950/65 border border-cyan-400/35 backdrop-blur-sm">
+              <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+              <span class="text-xs font-semibold text-cyan-200">Drag untuk memutar planet 360°</span>
+            </div>
+            <div class="hidden lg:block self-start px-3.5 py-2 rounded-2xl bg-slate-950/65 border border-cyan-400/25 backdrop-blur-sm">
+              <div id="mat-3d-badge" class="font-display text-xs font-bold text-cyan-300">PLANET KE-1</div>
+              <div id="mat-3d-sub" class="text-[11px] text-slate-300">Model 3D Prosedural WebGL</div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Panel Informasi Planet -->
+          <div class="lg:col-span-7 cockpit-panel rounded-3xl p-5 sm:p-6 pointer-auto">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-cyan-400/25 pb-4 mb-4">
+              <div>
+                <span id="mat-category-badge" class="inline-block px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 mb-1.5">
+                  Planet Terestrial
+                </span>
+                <h2 id="mat-planet-name" class="font-display text-2xl sm:text-3xl font-black text-white title-glow">MERKURIUS</h2>
+                <p id="mat-planet-tagline" class="text-xs sm:text-sm text-cyan-200/90 mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="prevPlanetMaterial()" class="btn-outline-neon px-3 py-2 rounded-xl text-xs font-bold">← Sebelumnya</button>
+                <button onclick="nextPlanetMaterial()" class="btn-outline-neon px-3 py-2 rounded-xl text-xs font-bold">Selanjutnya →</button>
+              </div>
+            </div>
+
+            <!-- Grid Data Fisik Akurat (Sesuai Tabel 7.1 - 7.8) -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4" id="mat-stats-grid">
+              <!-- Diisi dinamis JS -->
+            </div>
+
+            <!-- Karakteristik Utama -->
+            <div class="bg-slate-900/70 border border-cyan-400/20 rounded-2xl p-4 mb-3.5">
+              <h3 class="font-display text-xs font-bold text-cyan-300 uppercase tracking-wider mb-1.5">🔬 Karakteristik Utama</h3>
+              <p id="mat-description" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <!-- Fakta Menarik ("Tahukah Kamu?") -->
+            <div class="bg-gradient-to-r from-amber-500/15 to-purple-500/15 border border-amber-400/40 rounded-2xl p-4 mb-5">
+              <h3 class="font-display text-xs font-bold text-amber-300 uppercase tracking-wider mb-1">💡 Tahukah Kamu?</h3>
+              <p id="mat-funfact" class="text-xs sm:text-sm text-amber-100/95 leading-relaxed"></p>
+            </div>
+
+            <!-- Tombol Aksi Materi -->
+            <div class="flex flex-wrap gap-2.5 justify-between items-center">
+              <div class="flex gap-2">
+                <button onclick="navigateTo('dashboard')" class="btn-outline-neon px-4 py-2.5 rounded-xl text-xs font-bold">← Kembali</button>
+                <button onclick="navigateTo('peta')" class="btn-outline-neon px-4 py-2.5 rounded-xl text-xs font-bold">🗺️ Peta Petualangan</button>
+              </div>
+              <button id="mat-start-mission-btn" onclick="openMission(currentPlanetIndex)" class="btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm text-white">
+                🚀 Mulai Misi Planet Ini
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 7: MISI PETUALANGAN
+    ========================================================== -->
+    <section id="page-misi" class="page-section min-h-screen pt-16 pb-16 px-3 sm:px-5">
+      <div class="max-w-5xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <!-- Area 3D Planet Latar -->
+          <div class="lg:col-span-4 h-44 sm:h-52 lg:h-96 pointer-pass flex items-end lg:items-center justify-center">
+            <div class="cockpit-panel px-4 py-2 rounded-2xl text-center">
+              <div id="mission-planet-label" class="font-display text-xs font-bold text-cyan-300">MISI PLANET</div>
+              <div id="mission-step-badge" class="text-xs text-slate-200 mt-0.5">Tantangan 1 dari 2</div>
+            </div>
+          </div>
+
+          <!-- Panel Tantangan Misi -->
+          <div class="lg:col-span-8 cockpit-panel rounded-3xl p-5 sm:p-7 pointer-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-4 mb-4">
+              <div>
+                <span class="text-[11px] font-display tracking-widest uppercase text-amber-300">Misi Eksplorasi Luar Angkasa</span>
+                <h2 id="mission-title" class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">Misi Merkurius</h2>
+              </div>
+              <button onclick="openMaterial(currentPlanetIndex)" class="btn-outline-neon px-3 py-1.5 rounded-xl text-xs font-bold">
+                📖 Baca Materi
+              </button>
+            </div>
+
+            <div class="bg-cyan-500/10 border border-cyan-400/30 rounded-2xl p-3.5 mb-4 text-xs sm:text-sm text-cyan-100">
+              <b>🎯 Tujuan Misi:</b> <span id="mission-objective"></span>
+            </div>
+
+            <!-- Kontainer Pertanyaan Misi -->
+            <div id="mission-question-box">
+              <div class="flex items-center justify-between mb-2">
+                <span id="mission-q-number" class="text-xs font-bold text-purple-300 uppercase">Tantangan 1 / 2</span>
+                <span class="text-xs font-bold text-amber-300">+15 Poin / Benar</span>
+              </div>
+              <p id="mission-q-text" class="text-sm sm:text-base font-bold text-white mb-4 leading-relaxed"></p>
+
+              <div id="mission-options" class="space-y-2.5 mb-5">
+                <!-- Opsi A-D diisi JS -->
+              </div>
+
+              <!-- Umpan Balik Misi -->
+              <div id="mission-feedback" class="hidden rounded-2xl p-4 mb-4 text-xs sm:text-sm leading-relaxed"></div>
+
+              <!-- Tombol Aksi Misi -->
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <button onclick="navigateTo('peta')" class="btn-outline-neon px-4 py-2.5 rounded-xl text-xs font-bold">← Kembali ke Peta</button>
+                <div class="flex gap-2">
+                  <button id="mission-check-btn" onclick="checkMissionAnswer()" class="btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm text-white">
+                    ✓ Periksa Jawaban
+                  </button>
+                  <button id="mission-next-btn" onclick="nextMissionStep()" class="hidden btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm text-white">
+                    Lanjut Tantangan →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Panel Misi Selesai -->
+            <div id="mission-complete-box" class="hidden text-center py-4">
+              <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-3xl">🎉</div>
+              <h3 class="font-display text-2xl font-extrabold text-emerald-300 mb-1">MISI PLANET SELESAI!</h3>
+              <p id="mission-complete-msg" class="text-sm text-slate-200 mb-5"></p>
+              <div class="flex flex-wrap justify-center gap-3">
+                <button onclick="navigateTo('peta')" class="btn-outline-neon px-5 py-3 rounded-2xl font-display font-bold text-xs sm:text-sm">
+                  🗺️ Kembali ke Peta
+                </button>
+                <button id="mission-next-planet-btn" onclick="goToNextPlanetMission()" class="btn-neon px-6 py-3 rounded-2xl font-display font-bold text-xs sm:text-sm text-white">
+                  🚀 Planet Berikutnya →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 8: EVALUASI PEMBELAJARAN
+    ========================================================== -->
+    <section id="page-evaluasi" class="page-section min-h-screen pt-20 pb-14 px-4">
+      <div class="max-w-3xl mx-auto pointer-auto">
+        <div class="cockpit-panel rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/25 pb-4 mb-5">
+            <div>
+              <span class="text-xs font-display tracking-widest text-purple-300 uppercase">Evaluasi Akhir Tata Surya</span>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-white mt-0.5">UJI KOMPETENSI ASTRONAUT</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="eval-difficulty-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300">Mudah</span>
+              <span id="eval-progress-badge" class="px-3 py-1 rounded-full text-xs font-display font-bold bg-slate-800 border border-cyan-400/40 text-cyan-200">Soal 1 / 10</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar Soal -->
+          <div class="w-full h-2.5 rounded-full bg-slate-800 mb-5 overflow-hidden">
+            <div id="eval-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400 transition-all duration-300" style="width: 10%"></div>
+          </div>
+
+          <!-- Pertanyaan Evaluasi -->
+          <p id="eval-q-text" class="text-sm sm:text-base font-bold text-white mb-5 leading-relaxed"></p>
+
+          <!-- Pilihan A, B, C, D -->
+          <div id="eval-options" class="space-y-2.5 mb-5"></div>
+
+          <!-- Umpan Balik Otomatis -->
+          <div id="eval-feedback" class="hidden rounded-2xl p-4 mb-5 text-xs sm:text-sm leading-relaxed"></div>
+
+          <!-- Navigasi Evaluasi -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex gap-2">
+              <button onclick="navigateTo('dashboard')" class="btn-outline-neon px-4 py-2.5 rounded-xl text-xs font-bold">← Menu</button>
+              <button onclick="confirmRestartEval()" class="btn-outline-neon px-4 py-2.5 rounded-xl text-xs font-bold text-amber-200">↺ Ulangi</button>
+            </div>
+            <div class="flex gap-2">
+              <button id="eval-check-btn" onclick="checkEvalAnswer()" class="btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm text-white">
+                ✓ Periksa Jawaban
+              </button>
+              <button id="eval-next-btn" onclick="nextEvalQuestion()" class="hidden btn-neon px-5 py-2.5 rounded-xl font-display font-bold text-xs sm:text-sm text-white">
+                Selanjutnya →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         HALAMAN 9: HASIL PETUALANGAN (SERTIFIKAT & LENCANA)
+    ========================================================== -->
+    <section id="page-hasil" class="page-section min-h-screen pt-20 pb-14 px-4">
+      <div class="max-w-3xl mx-auto pointer-auto">
+        <div class="cockpit-panel rounded-3xl p-6 sm:p-8 text-center border-cyan-400/50 relative overflow-hidden">
+          <div class="inline-block px-4 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 font-display text-xs font-bold tracking-widest uppercase mb-3">
+            Laporan Akhir Misi Luar Angkasa
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-black text-white title-glow mb-1">HASIL PETUALANGAN</h2>
+          <p class="text-sm text-slate-300 mb-6">
+            Astronaut: <span id="res-student-name" class="font-bold text-cyan-300">Astronaut Muda</span>
+          </p>
+
+          <!-- Lencana Astronaut SVG Dinamis -->
+          <div id="res-badge-svg" class="w-32 h-32 mx-auto mb-3 flex items-center justify-center"></div>
+          <div id="res-rank-title" class="font-display text-xl sm:text-2xl font-black text-amber-300 mb-1">Komandan Galaksi</div>
+          <p id="res-rank-desc" class="text-xs sm:text-sm text-slate-300 max-w-md mx-auto mb-6"></p>
+
+          <!-- Statistik Hasil -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-7 text-left">
+            <div class="bg-slate-900/75 border border-cyan-400/25 rounded-2xl p-3.5 text-center">
+              <div class="text-[11px] text-slate-400">Misi Diselesaikan</div>
+              <div id="res-missions" class="font-display text-xl font-black text-emerald-300 mt-0.5">0 / 8</div>
+            </div>
+            <div class="bg-slate-900/75 border border-cyan-400/25 rounded-2xl p-3.5 text-center">
+              <div class="text-[11px] text-slate-400">Total Jawaban Benar</div>
+              <div id="res-correct" class="font-display text-xl font-black text-cyan-300 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/75 border border-cyan-400/25 rounded-2xl p-3.5 text-center">
+              <div class="text-[11px] text-slate-400">Total Jawaban Salah</div>
+              <div id="res-wrong" class="font-display text-xl font-black text-rose-400 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/75 border border-amber-400/35 rounded-2xl p-3.5 text-center">
+              <div class="text-[11px] text-slate-400">Skor Akhir</div>
+              <div id="res-score" class="font-display text-xl font-black text-amber-300 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-900/75 border border-purple-400/35 rounded-2xl p-3.5 text-center col-span-2">
+              <div class="text-[11px] text-slate-400">Persentase Keberhasilan</div>
+              <div id="res-percent" class="font-display text-xl font-black text-purple-300 mt-0.5">0%</div>
+            </div>
+          </div>
+
+          <!-- Tombol Aksi Akhir -->
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="confirmResetAll()" class="btn-outline-neon px-6 py-3.5 rounded-2xl font-display font-bold text-xs sm:text-sm text-rose-200 border-rose-400/50 hover:bg-rose-500/20">
+              ↺ ULANGI PETUALANGAN
+            </button>
+            <button onclick="navigateTo('dashboard')" class="btn-neon px-7 py-3.5 rounded-2xl font-display font-bold text-xs sm:text-sm text-white">
+              🏠 KEMBALI KE MENU UTAMA
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. DATA MATERI AKURAT SESUAI DOKUMEN IPA SMP KELAS VII (EDISI REVISI)
+          Bab VII: Bumi dan Tata Surya (Tabel 7.1 s.d. Tabel 7.8)
+    ========================================================================== */
+    const PLANETS_DATA = [
+      {
+        id: 'merkurius',
+        name: 'Merkurius',
+        order: 1,
+        category: 'Planet Terestrial (Planet Dalam)',
+        shortCat: 'Terestrial',
+        colorHex: '#a3a3a3',
+        tagline: 'Planet terkecil dan terdekat dengan Matahari yang bergerak sangat cepat.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-1 dari Matahari' },
+          { label: 'Diameter', val: '4.878 km (0,38× Bumi)' },
+          { label: 'Kala Rotasi', val: '59 hari (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '88 hari (ukuran Bumi)' },
+          { label: 'Satelit Alami', val: 'Tidak ada (0)' },
+          { label: 'Jarak & Suhu', val: '0,39 SA | -170°C s.d. 430°C' },
+          { label: 'Massa & Gravitasi', val: '0,056× Bumi | 0,38× Bumi' },
+          { label: 'Atmosfer', val: 'Kebanyakan Helium (tipis)' }
+        ],
+        description: 'Merkurius merupakan planet terdekat dengan Matahari dan planet terkecil di Tata Surya. Nama Merkurius diambil dari nama dewa Romawi utusan para dewa yang geraknya cepat. Karena atmosfernya sangat tipis (kebanyakan Helium), Merkurius sulit menahan energi Matahari sehingga suhu malamnya sangat dingin (-170°C) dan siangnya sangat panas (430°C).',
+        funFact: 'Banyak yang mengira Merkurius planet terpanas karena paling dekat dengan Matahari, padahal bukan! Atmosfernya terlalu tipis untuk memerangkap panas. Merkurius juga kadang disebut bintang fajar atau bintang malam karena terlihat sesaat sebelum subuh dan setelah Matahari tenggelam.',
+        radius3D: 1.55,
+        orbitDist: 7.5,
+        orbitSpeed: 0.015,
+        rotSpeed: 0.004,
+        tilt: 0.03,
+        mission: {
+          title: 'Misi Eksplorasi Merkurius',
+          objective: 'Selidiki mengapa Merkurius bergerak cepat dan mengapa suhunya tidak sepanas Venus.',
+          questions: [
+            {
+              q: 'Mengapa Merkurius BUKAN merupakan planet terpanas di Tata Surya meskipun jaraknya paling dekat dengan Matahari?',
+              options: [
+                'Karena Merkurius memiliki lapisan es yang sangat tebal di permukaannya',
+                'Karena atmosfer Merkurius sangat tipis sehingga sulit memerangkap energi Matahari',
+                'Karena Merkurius memiliki 2 satelit yang menghalangi cahaya Matahari',
+                'Karena Merkurius berotasi sangat cepat dalam waktu 10 jam'
+              ],
+              answer: 1,
+              explanation: 'Benar! Atmosfer Merkurius sangat tipis (kebanyakan Helium), sehingga sulit menahan dan memerangkap energi panas dari Matahari.'
+            },
+            {
+              q: 'Berdasarkan data karakteristik Merkurius, berapakah periode revolusi Merkurius mengelilingi Matahari dan jumlah satelitnya?',
+              options: [
+                '88 hari (ukuran Bumi) dan tidak memiliki satelit',
+                '225 hari (ukuran Bumi) dan memiliki 1 satelit',
+                '365,25 hari (ukuran Bumi) dan tidak memiliki satelit',
+                '687 hari (ukuran Bumi) dan memiliki 2 satelit'
+              ],
+              answer: 0,
+              explanation: 'Tepat! Merkurius berevolusi sangat cepat dalam 88 hari ukuran Bumi dan tidak memiliki satelit alami.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'venus',
+        name: 'Venus',
+        order: 2,
+        category: 'Planet Terestrial (Planet Dalam)',
+        shortCat: 'Terestrial',
+        colorHex: '#f59e0b',
+        tagline: 'Planet terpanas di Tata Surya dengan gerak rotasi berlawanan arah (retrograde).',
+        stats: [
+          { label: 'Urutan', val: 'Ke-2 dari Matahari' },
+          { label: 'Diameter', val: '12.103 km (0,95× Bumi)' },
+          { label: 'Kala Rotasi', val: '243 hari (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '225 hari (ukuran Bumi)' },
+          { label: 'Satelit Alami', val: 'Tidak ada (0)' },
+          { label: 'Jarak & Suhu', val: '0,72 SA | 460°C' },
+          { label: 'Massa & Gravitasi', val: '0,815× Bumi | 0,9× Bumi' },
+          { label: 'Atmosfer', val: 'Tebal 80 km, CO₂ & awan asam sulfat' }
+        ],
+        description: 'Venus adalah planet kedua terdekat dari Matahari sekaligus planet terpanas di Tata Surya (460°C). Lapisan atmosfernya setebal 80 km dengan kandungan karbon dioksida sangat tinggi dan awan tetesan asam sulfat pekat yang memerangkap energi Matahari. Gerak rotasi Venus berlawanan arah dengan planet lain (dari timur ke barat), disebut gerakan retrograde.',
+        funFact: 'Venus merupakan planet pertama yang berhasil dijelajahi pesawat ruang angkasa pada tahun 1962! Menariknya lagi, periode rotasi Venus (243 hari) lebih lama dibandingkan periode revolusinya (225 hari).',
+        radius3D: 1.95,
+        orbitDist: 10.5,
+        orbitSpeed: 0.0115,
+        rotSpeed: -0.0025, // Retrograde!
+        tilt: 0.05,
+        mission: {
+          title: 'Misi Menembus Awan Venus',
+          objective: 'Pecahkan rahasia suhu ekstrem 460°C dan arah rotasi unik planet Venus.',
+          questions: [
+            {
+              q: 'Gerak rotasi Venus berlawanan arah dengan ketujuh planet lainnya, yaitu dari timur ke barat. Gerakan ini disebut...',
+              options: [
+                'Gerakan revolusi',
+                'Gerakan retrograde',
+                'Gerakan prograde',
+                'Gerakan satelit'
+              ],
+              answer: 1,
+              explanation: 'Hebat! Rotasi Venus dari timur ke barat yang berlawanan arah dengan planet lain disebut gerakan retrograde.'
+            },
+            {
+              q: 'Apa penyebab utama suhu permukaan Venus mencapai 460°C dan menjadikannya planet terpanas di Tata Surya?',
+              options: [
+                'Atmosfernya sangat tipis dan hanya berisi gas helium',
+                'Jaraknya paling dekat dengan Matahari dibanding semua planet',
+                'Atmosfernya tebal (80 km) dan kaya karbon dioksida yang memerangkap energi Matahari',
+                'Permukaannya tertutup besi oksida yang menghasilkan panas sendiri'
+              ],
+              answer: 2,
+              explanation: 'Benar sekali! Lapisan atmosfer Venus yang tebal dengan kandungan karbon dioksida tinggi memerangkap energi Matahari dan menyebarkannya ke seluruh permukaan.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'bumi',
+        name: 'Bumi',
+        order: 3,
+        category: 'Planet Terestrial (Planet Dalam)',
+        shortCat: 'Terestrial',
+        colorHex: '#38bdf8',
+        tagline: 'Rumah kita! Planet biru yang sempurna mendukung kehidupan makhluk hidup.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-3 dari Matahari' },
+          { label: 'Diameter', val: '12.756 km' },
+          { label: 'Kala Rotasi', val: '1 hari (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '365,25 hari (ukuran Bumi)' },
+          { label: 'Satelit Alami', val: '1 (Bulan)' },
+          { label: 'Jarak & Suhu', val: '1 SA (149,6 jt km) | ~22°C' },
+          { label: 'Massa & Gravitasi', val: '5,98×10²⁴ kg | 9,807 m/s²' },
+          { label: 'Atmosfer', val: '78% N₂, 21% O₂, 1% CO₂ & gas lain' }
+        ],
+        description: 'Bumi adalah planet urutan ketiga dalam Tata Surya yang menjadi tempat tinggal kita. Atmosfer Bumi terdiri atas 78% nitrogen, 21% oksigen, dan 1% gas lain (karbon dioksida, argon, uap air) yang melindungi kita dari meteorit serta energi Matahari berlebih. Bumi memiliki satu satelit alami yang disebut Bulan.',
+        funFact: 'Ada 6 faktor utama yang mendukung kehidupan di Bumi: (1) air dalam bentuk cairan, (2) atmosfer berkandungan sempurna, (3) suhu & permukaan yang tepat, (4) terlindung dari radiasi berbahaya, (5) ketersediaan nutrisi, dan (6) gravitasi Bumi.',
+        radius3D: 2.0,
+        orbitDist: 14.0,
+        orbitSpeed: 0.0095,
+        rotSpeed: 0.007,
+        tilt: 0.41,
+        mission: {
+          title: 'Misi Pelindung Planet Bumi',
+          objective: 'Identifikasi komposisi atmosfer dan faktor pendukung kehidupan di Bumi.',
+          questions: [
+            {
+              q: 'Bagaimana komposisi utama kandungan penyusun atmosfer Bumi yang mendukung kehidupan makhluk hidup?',
+              options: [
+                '84% hidrogen dan 15% helium',
+                '95% karbon dioksida dan 5% asam sulfat',
+                '78% nitrogen, 21% oksigen, dan 1% karbon dioksida, argon, uap air serta gas lain',
+                '50% oksigen dan 50% helium'
+              ],
+              answer: 2,
+              explanation: 'Tepat! Atmosfer Bumi tersusun atas 78% nitrogen, 21% oksigen, serta 1% karbon dioksida, argon, uap air, dan gas lain.'
+            },
+            {
+              q: 'Berapakah jarak rata-rata Bumi dari Matahari yang dijadikan patokan 1 Satuan Astronomi (SA)?',
+              options: [
+                '4.878 km',
+                '149.600.000 km',
+                '12.756 km',
+                '30,1 juta km'
+              ],
+              answer: 1,
+              explanation: 'Benar! Jarak Bumi ke Matahari sekitar 149.600.000 km yang ditetapkan sebagai 1 SA (Satuan Astronomi).'
+            }
+          ]
+        }
+      },
+      {
+        id: 'mars',
+        name: 'Mars',
+        order: 4,
+        category: 'Planet Terestrial (Planet Dalam)',
+        shortCat: 'Terestrial',
+        colorHex: '#ef4444',
+        tagline: 'Planet Berkarat berwarna merah yang paling banyak diselidiki para ilmuwan.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-4 dari Matahari' },
+          { label: 'Diameter', val: '6.794 km (0,53× Bumi)' },
+          { label: 'Kala Rotasi', val: '1,03 hari (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '687 hari (ukuran Bumi)' },
+          { label: 'Satelit Alami', val: '2 (Phobos & Deimos)' },
+          { label: 'Jarak & Suhu', val: '1,52 SA | -120°C s.d. 25°C' },
+          { label: 'Massa & Gravitasi', val: '0,107× Bumi | 0,376× Bumi' },
+          { label: 'Atmosfer', val: 'Sangat tipis, sebagian besar CO₂' }
+        ],
+        description: 'Mars merupakan planet keempat dari Matahari dan planet yang paling banyak diselidiki ilmuwan. Ciri khas Mars adalah warna merah sehingga kerap disebut "Planet Berkarat". Warna merah tersebut berasal dari permukaannya yang kaya akan besi oksida (besi yang teroksidasi disebut karat). Mars memiliki dua satelit alami bernama Phobos dan Deimos.',
+        funFact: 'Jangan Menyerah seperti Pak Hall! Pada tahun 1877, astronom Asaph Hall hampir menghentikan pengamatannya terhadap Mars, tetapi istrinya terus menguatkannya. Esok malamnya ia menemukan Deimos, dan seminggu kemudian menemukan Phobos!',
+        radius3D: 1.75,
+        orbitDist: 17.5,
+        orbitSpeed: 0.0078,
+        rotSpeed: 0.0068,
+        tilt: 0.44,
+        mission: {
+          title: 'Misi Penyelidikan Planet Merah',
+          objective: 'Ungkap asal julukan Planet Berkarat dan nama kedua satelit alami Mars.',
+          questions: [
+            {
+              q: 'Mengapa Mars memiliki warna merah khas sehingga sering dijuluki sebagai "Planet Berkarat"?',
+              options: [
+                'Karena permukaan Mars tertutup lautan magma cair',
+                'Karena permukaan Mars kaya akan besi oksida (karat)',
+                'Karena atmosfer Mars memancarkan cahaya merah dari gas helium',
+                'Karena Mars menerima sinar Matahari paling besar'
+              ],
+              answer: 1,
+              explanation: 'Benar! Permukaan Mars kaya akan besi oksida (besi yang teroksidasi/karat) sehingga tampak berwarna merah.'
+            },
+            {
+              q: 'Dua satelit alami milik planet Mars yang ditemukan oleh Asaph Hall pada tahun 1877 bernama...',
+              options: [
+                'Titan dan Europa',
+                'Bulan dan Triton',
+                'Phobos dan Deimos',
+                'Io dan Ganymede'
+              ],
+              answer: 2,
+              explanation: 'Tepat sekali! Phobos dan Deimos adalah dua satelit alami planet Mars.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'jupiter',
+        name: 'Jupiter',
+        order: 5,
+        category: 'Planet Jovian (Gas Raksasa)',
+        shortCat: 'Jovian',
+        colorHex: '#d97706',
+        tagline: 'Planet terbesar di Tata Surya yang tersusun dari gas raksasa.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-5 dari Matahari' },
+          { label: 'Diameter', val: '142.984 km (11,21× Bumi)' },
+          { label: 'Kala Rotasi', val: '9 jam 55 menit (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '11,8 tahun (ukuran Bumi)' },
+          { label: 'Satelit & Cincin', val: '79 satelit dan 4 cincin' },
+          { label: 'Jarak & Suhu', val: '5,2 SA | -150°C' },
+          { label: 'Massa & Gravitasi', val: '318× Bumi | 2,525× Bumi' },
+          { label: 'Atmosfer', val: '84% hidrogen & 15% helium' }
+        ],
+        description: 'Jupiter adalah planet terbesar di Tata Surya dan termasuk kelompok Planet Jovian (gas raksasa). Ukurannya lebih dari dua kali ketujuh planet lain jika disatukan! Massanya mencapai 318 kali massa Bumi dan gravitasinya 2,525 kali gravitasi Bumi. Atmosfernya terdiri atas 84% hidrogen dan 15% helium dengan periode rotasi paling cepat (9 jam 55 menit).',
+        funFact: 'Jika kita menganggap Bumi seukuran buah anggur, maka Jupiter ukurannya sebesar bola basket! Meski Jupiter tidak ideal untuk kehidupan manusia, ilmuwan menemukan bahwa beberapa satelit Jupiter memiliki lautan.',
+        radius3D: 2.55,
+        orbitDist: 22.5,
+        orbitSpeed: 0.0055,
+        rotSpeed: 0.014,
+        tilt: 0.05,
+        mission: {
+          title: 'Misi Raksasa Gas Jupiter',
+          objective: 'Pelajari ukuran raksasa, atmosfer gas, dan rotasi super cepat Jupiter.',
+          questions: [
+            {
+              q: 'Jika dibandingkan dengan menganggap Bumi seukuran buah anggur, maka ukuran Jupiter setara dengan...',
+              options: [
+                'Biji kacang hijau',
+                'Bola pingpong',
+                'Bola basket',
+                'Buah jeruk kecil'
+              ],
+              answer: 2,
+              explanation: 'Benar! Karena diameter Jupiter 11,21 kali diameter Bumi, jika Bumi seukuran buah anggur maka Jupiter sebesar bola basket.'
+            },
+            {
+              q: 'Jupiter termasuk kelompok Planet Jovian (gas raksasa). Apa kandungan utama penyusun atmosfer Jupiter?',
+              options: [
+                '78% nitrogen dan 21% oksigen',
+                '84% hidrogen dan 15% helium',
+                '90% karbon dioksida dan 10% uap air',
+                '100% besi oksida dan debu batuan'
+              ],
+              answer: 1,
+              explanation: 'Tepat! Atmosfer Jupiter tersusun atas 84% hidrogen dan 15% helium.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'saturnus',
+        name: 'Saturnus',
+        order: 6,
+        category: 'Planet Jovian (Gas Raksasa)',
+        shortCat: 'Jovian',
+        colorHex: '#eab308',
+        tagline: '"Perhiasan Tata Surya" dengan 7 cincin menakjubkan dan 82 satelit.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-6 dari Matahari' },
+          { label: 'Diameter', val: '120.536 km (9,45× Bumi)' },
+          { label: 'Kala Rotasi', val: '10 jam 39 menit (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '29,5 tahun (ukuran Bumi)' },
+          { label: 'Satelit & Cincin', val: '82 satelit dan 7 cincin' },
+          { label: 'Jarak & Suhu', val: '9,6 SA | -180°C' },
+          { label: 'Massa & Gravitasi', val: '95,184× Bumi | 1,064× Bumi' },
+          { label: 'Atmosfer', val: 'Lapisan tebal hidrogen & helium' }
+        ],
+        description: 'Saturnus dijuluki sebagai "Perhiasan Tata Surya" karena penampilannya yang sangat indah. Ukuran diameternya setara dengan 9 buah Bumi yang dijajarkan (belum termasuk cincinnya). Saturnus memiliki susunan 7 cincin yang berjarak di antaranya serta 82 buah satelit. Atmosfernya berupa lapisan sangat tebal yang terdiri atas hidrogen dan helium.',
+        funFact: 'Meskipun Saturnus adalah planet raksasa terbesar kedua setelah Jupiter, periode rotasinya sangat cepat yaitu hanya 10 jam 39 menit ukuran Bumi, namun butuh 29,5 tahun untuk satu kali mengelilingi Matahari!',
+        radius3D: 2.3,
+        orbitDist: 28.0,
+        orbitSpeed: 0.0042,
+        rotSpeed: 0.012,
+        tilt: 0.47,
+        hasRing: true,
+        mission: {
+          title: 'Misi Perhiasan Tata Surya',
+          objective: 'Amati cincin megah dan karakteristik fisik planet Saturnus.',
+          questions: [
+            {
+              q: 'Saturnus dijuluki "Perhiasan Tata Surya". Berdasarkan Tabel Karakteristik Saturnus, berapa jumlah satelit dan cincinnya?',
+              options: [
+                '79 buah satelit dan 4 cincin',
+                '82 buah satelit dan 7 cincin',
+                '27 buah satelit dan 13 cincin',
+                '14 buah satelit dan 5 cincin'
+              ],
+              answer: 1,
+              explanation: 'Benar! Saturnus memiliki 82 buah satelit dan 7 cincin menakjubkan yang berjarak di antaranya.'
+            },
+            {
+              q: 'Ukuran diameter Saturnus (belum termasuk cincinnya) kira-kira setara dengan berapa buah Bumi yang dijajarkan?',
+              options: [
+                '3 buah Bumi',
+                '5 buah Bumi',
+                '9 buah Bumi',
+                '20 buah Bumi'
+              ],
+              answer: 2,
+              explanation: 'Tepat! Diameter Saturnus (120.536 km atau 9,45× diameter Bumi) setara dengan sekitar 9 buah Bumi yang dijajarkan.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'uranus',
+        name: 'Uranus',
+        order: 7,
+        category: 'Planet Jovian (Gas Raksasa)',
+        shortCat: 'Jovian',
+        colorHex: '#2dd4bf',
+        tagline: 'Planet samping berwarna biru kehijauan dengan 13 cincin dan angin >600 km/jam.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-7 dari Matahari' },
+          { label: 'Diameter', val: '51.200 km (4,01× Bumi)' },
+          { label: 'Kala Rotasi', val: '17 jam 14 menit (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '84 tahun (ukuran Bumi)' },
+          { label: 'Satelit & Cincin', val: '27 satelit dan 13 cincin' },
+          { label: 'Jarak & Suhu', val: '19,2 SA | -220°C' },
+          { label: 'Massa & Gravitasi', val: '14,54× Bumi | 0,903× Bumi' },
+          { label: 'Atmosfer', val: 'Hidrogen, helium, angin >600 km/jam' }
+        ],
+        description: 'Uranus adalah planet ketujuh dari Matahari dengan suhu permukaan sangat dingin (-220°C). Cincin yang mengitarinya berjumlah 13 buah dengan gradasi warna dari yang paling gelap di bagian dalam. Keunikan utamanya adalah Uranus berotasi menyamping (miring ekstrem), sehingga disebut juga sebagai "planet samping".',
+        funFact: 'Saat pertama kali ditemukan melalui teleskop, Uranus sempat dianggap sebagai komet atau bintang! Atmosfernya sangat bergejolak dengan kecepatan angin lebih dari 600 km/jam.',
+        radius3D: 2.05,
+        orbitDist: 33.0,
+        orbitSpeed: 0.0031,
+        rotSpeed: -0.009,
+        tilt: 1.7, // Berotasi menyamping (~97 derajat)
+        hasVerticalRing: true,
+        mission: {
+          title: 'Misi Planet Samping Uranus',
+          objective: 'Pahami keunikan rotasi menyamping dan cincin gradasi milik Uranus.',
+          questions: [
+            {
+              q: 'Mengapa Uranus sering disebut juga sebagai "planet samping"?',
+              options: [
+                'Karena Uranus berada di samping Matahari',
+                'Karena Uranus berotasi secara menyamping',
+                'Karena Uranus tidak memiliki cincin sama sekali',
+                'Karena Uranus hanya terlihat dari samping Bumi'
+              ],
+              answer: 1,
+              explanation: 'Benar! Uranus berotasi dengan sumbu yang sangat miring (menyamping), sehingga dijuluki planet samping.'
+            },
+            {
+              q: 'Saat pertama kali ditemukan menggunakan teleskop, Uranus sempat dikira sebagai benda langit apa?',
+              options: [
+                'Satelit alami Saturnus',
+                'Asteroid raksasa',
+                'Komet atau bintang',
+                'Planet kerdil Pluto'
+              ],
+              answer: 2,
+              explanation: 'Tepat! Saat pertama ditemukan lewat teleskop, Uranus sempat dianggap sebagai komet atau bintang.'
+            }
+          ]
+        }
+      },
+      {
+        id: 'neptunus',
+        name: 'Neptunus',
+        order: 8,
+        category: 'Planet Jovian (Gas Raksasa)',
+        shortCat: 'Jovian',
+        colorHex: '#3b82f6',
+        tagline: 'Planet terjauh dari Matahari yang ditemukan secara matematis terlebih dahulu.',
+        stats: [
+          { label: 'Urutan', val: 'Ke-8 (Terjauh)' },
+          { label: 'Diameter', val: '49.528 km (3,88× Bumi)' },
+          { label: 'Kala Rotasi', val: '16 jam 7 menit (ukuran Bumi)' },
+          { label: 'Kala Revolusi', val: '165 tahun (ukuran Bumi)' },
+          { label: 'Satelit & Cincin', val: '14 satelit dan 5 cincin' },
+          { label: 'Jarak & Suhu', val: '30,1 SA | -220°C' },
+          { label: 'Massa & Gravitasi', val: '17,15× Bumi | 1,135× Bumi' },
+          { label: 'Atmosfer', val: 'Hidrogen, helium, angin >600 km/jam' }
+        ],
+        description: 'Neptunus adalah planet terjauh dari Matahari dengan jarak 30,1 SA (sekitar 30 kali jarak Matahari ke Bumi) dan periode revolusi 165 tahun ukuran Bumi. Neptunus memiliki 5 cincin utama dan 4 busur cincin yang tersusun dari gumpalan debu, diduga terbentuk akibat gaya gravitasi dari 14 satelit yang dimilikinya.',
+        funFact: 'Penemuan Neptunus sangat unik! Jika planet lain ditemukan dengan mengamati lewat teleskop, Neptunus justru ditemukan melalui perhitungan matematis terlebih dahulu sebelum akhirnya diamati oleh peneliti!',
+        radius3D: 2.0,
+        orbitDist: 38.0,
+        orbitSpeed: 0.0024,
+        rotSpeed: 0.0095,
+        tilt: 0.49,
+        hasThinRing: true,
+        mission: {
+          title: 'Misi Batas Tata Surya Neptunus',
+          objective: 'Pelajari kisah penemuan matematis Neptunus dan cincin debunya.',
+          questions: [
+            {
+              q: 'Apa keunikan sejarah penemuan planet Neptunus dibandingkan planet-planet lainnya?',
+              options: [
+                'Ditemukan dengan mata telanjang sejak zaman kuno',
+                'Ditemukan secara matematis terlebih dahulu sebelum diamati dengan teleskop',
+                'Ditemukan pertama kali oleh pesawat luar angkasa tahun 1962',
+                'Ditemukan oleh Asaph Hall bersama Phobos'
+              ],
+              answer: 1,
+              explanation: 'Luar biasa! Neptunus ditemukan secara matematis terlebih dahulu sebelum kemudian ada ilmuwan yang menelitinya lewat teleskop.'
+            },
+            {
+              q: 'Berapa lama periode revolusi Neptunus mengelilingi Matahari dan berapa jaraknya dari Matahari?',
+              options: [
+                '84 tahun dan jaraknya 19,2 SA',
+                '29,5 tahun dan jaraknya 9,6 SA',
+                '165 tahun dan jaraknya 30,1 SA',
+                '11,8 tahun dan jaraknya 5,2 SA'
+              ],
+              answer: 2,
+              explanation: 'Tepat! Sebagai planet terjauh, Neptunus berjarak 30,1 SA dari Matahari dan membutuhkan 165 tahun untuk sekali berevolusi.'
+            }
+          ]
+        }
+      }
+    ];
+
+    /* =========================================================================
+       2. DATA 10 SOAL EVALUASI BERTINGKAT (MUDAH 1-3, SEDANG 4-7, SULIT 8-10)
+    ========================================================================== */
+    const EVALUATION_QUESTIONS = [
+      // MUDAH (1-3)
+      {
+        level: 'Mudah',
+        q: 'Planet manakah yang merupakan planet terdekat dengan Matahari sekaligus planet terkecil di Tata Surya?',
+        options: ['Venus', 'Merkurius', 'Mars', 'Bumi'],
+        answer: 1,
+        explanation: 'Merkurius adalah planet pertama (terdekat dengan Matahari) dan memiliki diameter terkecil yaitu 4.878 km.'
+      },
+      {
+        level: 'Mudah',
+        q: 'Planet terbesar di Tata Surya kita yang ukurannya lebih dari dua kali ketujuh planet lain disatukan adalah...',
+        options: ['Saturnus', 'Uranus', 'Jupiter', 'Neptunus'],
+        answer: 2,
+        explanation: 'Jupiter adalah planet terbesar di Tata Surya dengan diameter 142.984 km (11,21 kali diameter Bumi).'
+      },
+      {
+        level: 'Mudah',
+        q: 'Julukan "Perhiasan Tata Surya" diberikan kepada planet yang memiliki 7 cincin menakjubkan, yaitu...',
+        options: ['Saturnus', 'Jupiter', 'Neptunus', 'Venus'],
+        answer: 0,
+        explanation: 'Saturnus disebut "Perhiasan Tata Surya" karena susunan 7 cincinnya yang berjarak di antaranya sangat memukau.'
+      },
+      // SEDANG (4-7)
+      {
+        level: 'Sedang',
+        q: 'Berdasarkan ukuran dan komposisi zat penyusunnya, manakah yang termasuk kelompok Planet Terestrial (tersusun atas batuan)?',
+        options: [
+          'Jupiter, Saturnus, Uranus, Neptunus',
+          'Merkurius, Venus, Bumi, Mars',
+          'Bumi, Mars, Jupiter, Saturnus',
+          'Merkurius, Mars, Uranus, Neptunus'
+        ],
+        answer: 1,
+        explanation: 'Planet Terestrial (kuno) tersusun atas batuan dan dapat diamati tanpa alat bantu, terdiri dari Merkurius, Venus, Bumi, dan Mars.'
+      },
+      {
+        level: 'Sedang',
+        q: 'Mengapa Mars kerap dijuluki sebagai "Planet Berkarat"?',
+        options: [
+          'Karena permukaannya dipenuhi awan asam sulfat',
+          'Karena atmosfernya mengandung banyak gas hidrogen',
+          'Karena permukaannya kaya akan besi oksida (karat) yang memberi warna merah',
+          'Karena suhu permukaannya mencapai 460°C'
+        ],
+        answer: 2,
+        explanation: 'Permukaan Mars kaya akan besi oksida. Besi yang teroksidasi disebut karat, sehingga memberi warna merah khas pada Mars.'
+      },
+      {
+        level: 'Sedang',
+        q: 'Planet manakah yang memiliki gerak rotasi berlawanan arah (dari timur ke barat / retrograde) dan suhu permukaan terpanas 460°C?',
+        options: ['Merkurius', 'Venus', 'Mars', 'Saturnus'],
+        answer: 1,
+        explanation: 'Venus berotasi dari timur ke barat (retrograde) dan memiliki atmosfer CO₂ sangat tebal (80 km) sehingga suhunya mencapai 460°C.'
+      },
+      {
+        level: 'Sedang',
+        q: 'Berikut ini yang BUKAN merupakan faktor pendukung kehidupan di Bumi menurut materi IPA Kelas VII adalah...',
+        options: [
+          'Adanya air dalam bentuk cairan dan ketersediaan nutrisi',
+          'Atmosfer dengan kandungan nitrogen (78%) dan oksigen (21%) yang sempurna',
+          'Adanya lapisan awan asam sulfat pekat setebal 80 km',
+          'Gravitasi Bumi dan terlindungnya Bumi dari radiasi berbahaya'
+        ],
+        answer: 2,
+        explanation: 'Awan asam sulfat pekat setebal 80 km adalah ciri atmosfer Venus, bukan Bumi.'
+      },
+      // SULIT (8-10)
+      {
+        level: 'Sulit',
+        q: 'Meskipun Merkurius lebih dekat ke Matahari (0,39 SA) dibanding Venus (0,72 SA), suhu permukaan Venus (460°C) lebih panas daripada siang hari Merkurius (430°C). Kesimpulan ilmiah yang tepat adalah...',
+        options: [
+          'Jarak ke Matahari tidak memengaruhi suhu planet sama sekali',
+          'Komposisi dan ketebalan atmosfer menentukan kemampuan planet memerangkap energi Matahari',
+          'Planet yang memiliki banyak satelit selalu bersuhu lebih panas',
+          'Planet dengan periode revolusi lebih singkat selalu lebih dingin'
+        ],
+        answer: 1,
+        explanation: 'Semakin tebal atmosfer yang kaya gas pemerangkap panas (seperti CO₂ di Venus), semakin banyak energi Matahari yang diperangkap dan dipantulkan ke permukaan.'
+      },
+      {
+        level: 'Sulit',
+        q: 'Perhatikan ciri-ciri berikut: (1) Termasuk Planet Jovian, (2) Suhu permukaan -220°C, (3) Memiliki 13 cincin dengan gradasi warna gelap di dalam, (4) Berotasi menyamping. Planet yang dimaksud adalah...',
+        options: ['Neptunus', 'Saturnus', 'Uranus', 'Jupiter'],
+        answer: 2,
+        explanation: 'Ciri-ciri tersebut adalah milik Uranus: Planet Jovian bersuhu -220°C, memiliki 13 cincin, dan berotasi menyamping (planet samping).'
+      },
+      {
+        level: 'Sulit',
+        q: 'Ilmuwan menduga bahwa 5 cincin utama dan 4 busur cincin debu pada planet Neptunus terbentuk akibat pengaruh...',
+        options: [
+          'Gaya gravitasi dari satelit-satelit yang dimiliki Neptunus',
+          'Tumbukan atmosfer karbon dioksida dengan sinar Matahari',
+          'Gerakan retrograde yang berlawanan arah jarum jam',
+          'Jaraknya yang sangat dekat dengan sabuk planet terestrial'
+        ],
+        answer: 0,
+        explanation: 'Sesuai dokumen materi, ilmuwan menduga terbentuknya 5 cincin utama dan 4 busur cincin debu di Neptunus disebabkan oleh gaya gravitasi satelit-satelitnya.'
+      }
+    ];
+
+    /* =========================================================================
+       3. STATE APLIKASI & PENYIMPANAN SKOR
+    ========================================================================== */
+    const state = {
+      studentName: 'Astronaut Muda',
+      currentPage: 'cover',
+      score: 0,
+      audioEnabled: true,
+      completedMissions: {}, // { merkurius: true, ... }
+      missionCorrectTotal: 0,
+      missionWrongTotal: 0,
+      // State Misi Aktif
+      activeMissionPlanetIdx: 0,
+      activeMissionStep: 0,
+      activeMissionSelected: null,
+      activeMissionChecked: false,
+      // State Evaluasi
+      evalIndex: 0,
+      evalSelected: null,
+      evalChecked: false,
+      evalCorrect: 0,
+      evalWrong: 0,
+      evalCompleted: false,
+    };
+
+    let currentPlanetIndex = 0;
+
+    /* =========================================================================
+       4. WEB AUDIO API (EFEK SUARA FUTURISTIK TANPA FILE EKSTERNAL)
+    ========================================================================== */
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playSound(type) {
+      if (!state.audioEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          osc.frequency.exponentialRampToValueAtTime(1120, now + 0.065);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'warp') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'correct') {
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.11, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.24);
+          });
+        } else if (type === 'wrong') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(175, now + 0.24);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        } else if (type === 'complete') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.1);
+            gain.gain.setValueAtTime(0.12, now + i * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.1);
+            osc.stop(now + i * 0.1 + 0.38);
+          });
+        }
+      } catch (e) {
+        // Abaikan jika browser membatasi autoplay sebelum interaksi
+      }
+    }
+
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      document.getElementById('audio-icon').textContent = state.audioEnabled ? '🔊' : '🔇';
+      document.getElementById('audio-label').textContent = state.audioEnabled ? 'Suara Aktif' : 'Suara Nonaktif';
+      if (state.audioEnabled) playSound('click');
+      showToast(state.audioEnabled ? 'Efek suara diaktifkan 🔊' : 'Efek suara dinonaktifkan 🔇');
+    }
+
+    /* =========================================================================
+       5. NOTIFIKASI TOAST & MODAL KUSTOM (TANPA alert/confirm)
+    ========================================================================== */
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const borderClass = type === 'success' ? 'border-emerald-400/70 text-emerald-200' :
+                          type === 'warn' ? 'border-amber-400/70 text-amber-200' :
+                          'border-cyan-400/60 text-cyan-100';
+      el.className = `cockpit-panel ${borderClass} px-4 py-2.5 rounded-2xl text-xs font-semibold shadow-lg transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    let modalCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      playSound('click');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      modalCallback = onConfirm;
+      const modal = document.getElementById('custom-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    document.getElementById('modal-cancel').addEventListener('click', () => {
+      playSound('click');
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modalCallback = null;
+    });
+
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      playSound('click');
+      const modal = document.getElementById('custom-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (typeof modalCallback === 'function') modalCallback();
+      modalCallback = null;
+    });
+
+    function openProfileModal() {
+      playSound('click');
+      const m = document.getElementById('profile-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeProfileModal() {
+      playSound('click');
+      const m = document.getElementById('profile-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    /* =========================================================================
+       6. ENGINE 3D THREE.JS + TEKSTUR PROSEDURAL HTML5 CANVAS 2D
+    ========================================================================== */
+    let scene, camera, renderer;
+    let starField, nebulaGroup, spaceshipGroup, thrustFlame;
+    let coverGroup, solarSystemGroup, focusGroup;
+    let solarOrbitMeshes = [];
+    let focusPlanetMesh = null;
+    let planetTextures = {};
+
+    // Kontrol Kamera Interaktif
+    let isDragging = false;
+    let prevPointer = { x: 0, y: 0 };
+    let targetRotX = 0.22;
+    let targetRotY = 0;
+    let currentRotX = 0.22;
+    let currentRotY = 0;
+    let targetCamZ = 10;
+    let currentCamZ = 10;
+    let rotationPaused = false;
+    let sceneMode = 'cover'; // 'cover' | 'ambient' | 'peta' | 'focus'
+
+    /**
+     * Membuat tekstur planet prosedural realistis menggunakan HTML5 Canvas 2D
+     */
+    function createPlanetTexture(planetId) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      if (planetId === 'matahari') {
+        const grad = ctx.createLinearGradient(0, 0, 512, 256);
+        grad.addColorStop(0, '#fff7ae');
+        grad.addColorStop(0.5, '#ff9f1c');
+        grad.addColorStop(1, '#ff5400');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 160; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,210,0.35)' : 'rgba(220,38,38,0.28)';
+          ctx.beginPath();
+          ctx.arc(Math.random() * 512, Math.random() * 256, 4 + Math.random() * 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (planetId === 'merkurius') {
+        ctx.fillStyle = '#8b8c89';
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 180; i++) {
+          const x = Math.random() * 512;
+          const y = Math.random() * 256;
+          const r = 2 + Math.random() * 14;
+          ctx.fillStyle = 'rgba(55,58,64,0.45)';
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(210,210,210,0.35)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      } else if (planetId === 'venus') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#d97706');
+        grad.addColorStop(0.35, '#f59e0b');
+        grad.addColorStop(0.65, '#fbbf24');
+        grad.addColorStop(1, '#b45309');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+        // Lapisan awan tebal bergelombang
+        for (let i = 0; i < 45; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(254, 243, 199, 0.25)' : 'rgba(180, 83, 9, 0.22)';
+          ctx.fillRect(0, Math.random() * 256, 512, 4 + Math.random() * 14);
+        }
+      } else if (planetId === 'bumi') {
+        // Lautan biru
+        ctx.fillStyle = '#0b4f9c';
+        ctx.fillRect(0, 0, 512, 256);
+        // Benua hijau & kecokelatan
+        const continents = [
+          [90, 90, 55, 35], [140, 145, 32, 45], [260, 75, 70, 42],
+          [290, 130, 45, 50], [395, 105, 58, 34], [430, 165, 35, 22]
+        ];
+        continents.forEach(([x, y, rx, ry]) => {
+          ctx.fillStyle = '#2d8a4e';
+          ctx.beginPath();
+          ctx.ellipse(x, y, rx, ry, Math.random() * 0.6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#65a30d';
+          ctx.beginPath();
+          ctx.ellipse(x + 8, y - 5, rx * 0.55, ry * 0.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // Kutub es putih
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(0, 0, 512, 20);
+        ctx.fillRect(0, 236, 512, 20);
+        // Lapisan awan putih tipis
+        for (let i = 0; i < 65; i++) {
+          ctx.fillStyle = 'rgba(255,255,255,0.28)';
+          ctx.beginPath();
+          ctx.ellipse(Math.random() * 512, 25 + Math.random() * 206, 18 + Math.random() * 35, 4 + Math.random() * 7, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (planetId === 'mars') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#c2410c');
+        grad.addColorStop(0.5, '#dc4c2e');
+        grad.addColorStop(1, '#9a3412');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+        // Kawah & noda besi oksida gelap
+        for (let i = 0; i < 120; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(124, 45, 18, 0.35)' : 'rgba(251, 146, 60, 0.25)';
+          ctx.beginPath();
+          ctx.arc(Math.random() * 512, 18 + Math.random() * 220, 4 + Math.random() * 18, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Kutub es tipis
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
+        ctx.fillRect(0, 0, 512, 12);
+        ctx.fillRect(0, 244, 512, 12);
+      } else if (planetId === 'jupiter') {
+        const bands = ['#d4a373', '#a98467', '#f4e4c1', '#c68b59', '#9c6644', '#ede0d4', '#b07d62', '#d4a373'];
+        const bandH = 256 / bands.length;
+        bands.forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(0, i * bandH, 512, bandH + 2);
+        });
+        // Turbulensi garis sabuk
+        for (let i = 0; i < 55; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(255,248,230,0.22)' : 'rgba(120,53,15,0.2)';
+          ctx.fillRect(0, Math.random() * 256, 512, 2 + Math.random() * 6);
+        }
+        // Bintik Merah Besar (Great Red Spot)
+        ctx.fillStyle = '#c84b31';
+        ctx.beginPath();
+        ctx.ellipse(310, 152, 34, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#f4a261';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (planetId === 'saturnus') {
+        const bands = ['#e9d8a6', '#d8be82', '#f3e7c3', '#c8aa6e', '#e9d8a6', '#d4b87c'];
+        const bandH = 256 / bands.length;
+        bands.forEach((col, i) => {
+          ctx.fillStyle = col;
+          ctx.fillRect(0, i * bandH, 512, bandH + 2);
+        });
+        for (let i = 0; i < 40; i++) {
+          ctx.fillStyle = 'rgba(255, 255, 240, 0.18)';
+          ctx.fillRect(0, Math.random() * 256, 512, 3 + Math.random() * 5);
+        }
+      } else if (planetId === 'uranus') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#67e8f9');
+        grad.addColorStop(0.5, '#5eead4');
+        grad.addColorStop(1, '#22d3ee');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = 'rgba(255,255,255,0.14)';
+          ctx.fillRect(0, Math.random() * 256, 512, 4 + Math.random() * 8);
+        }
+      } else if (planetId === 'neptunus') {
+        const grad = ctx.createLinearGradient(0, 0, 0, 256);
+        grad.addColorStop(0, '#1d4ed8');
+        grad.addColorStop(0.5, '#2563eb');
+        grad.addColorStop(1, '#1e3a8a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 256);
+        for (let i = 0; i < 36; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(96,165,250,0.28)' : 'rgba(15,23,42,0.22)';
+          ctx.fillRect(0, Math.random() * 256, 512, 3 + Math.random() * 7);
+        }
+        // Pusaran badai gelap
+        ctx.fillStyle = 'rgba(15, 23, 66, 0.72)';
+        ctx.beginPath();
+        ctx.ellipse(220, 138, 28, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /**
+     * Membuat tekstur cincin Saturnus prosedural
+     */
+    function createRingTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 256, 0);
+      grad.addColorStop(0.0, 'rgba(210,180,120,0.0)');
+      grad.addColorStop(0.18, 'rgba(224,200,150,0.75)');
+      grad.addColorStop(0.45, 'rgba(245,230,190,0.92)');
+      grad.addColorStop(0.58, 'rgba(90,75,50,0.2)'); // Celah Cassini
+      grad.addColorStop(0.75, 'rgba(220,195,140,0.8)');
+      grad.addColorStop(1.0, 'rgba(210,180,120,0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 32);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    /**
+     * Membangun objek 3D planet lengkap dengan cincin (jika ada)
+     */
+    function buildPlanetMesh(planet, customRadius) {
+      const group = new THREE.Group();
+      const r = customRadius || planet.radius3D;
+      const geo = new THREE.SphereGeometry(r, 42, 42);
+      const mat = new THREE.MeshStandardMaterial({
+        map: planetTextures[planet.id],
+        roughness: 0.72,
+        metalness: 0.08
+      });
+      const sphere = new THREE.Mesh(geo, mat);
+      sphere.rotation.z = planet.tilt || 0;
+      group.add(sphere);
+      group.userData.sphere = sphere;
+
+      // Cincin Saturnus (7 cincin megah)
+      if (planet.hasRing) {
+        const ringGeo = new THREE.RingGeometry(r * 1.32, r * 2.25, 64);
+        const pos = ringGeo.attributes.position;
+        const v3 = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          v3.fromBufferAttribute(pos, i);
+          ringGeo.attributes.uv.setXY(i, (v3.length() - r * 1.32) / (r * 0.93), 0.5);
+        }
+        const ringMat = new THREE.MeshBasicMaterial({
+          map: createRingTexture(),
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.88
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2 - 0.35;
+        ring.rotation.y = 0.2;
+        group.add(ring);
+      }
+
+      // Cincin Vertikal/Miring Uranus
+      if (planet.hasVerticalRing) {
+        const ringGeo = new THREE.RingGeometry(r * 1.35, r * 1.65, 48);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x99f6e4,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.35
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.y = Math.PI / 3;
+        ring.rotation.x = 0.15;
+        group.add(ring);
+      }
+
+      // Cincin Tipis Neptunus
+      if (planet.hasThinRing) {
+        const ringGeo = new THREE.RingGeometry(r * 1.35, r * 1.55, 48);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0x93c5fd,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.25
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2 - 0.3;
+        group.add(ring);
+      }
+
+      return group;
+    }
+
+    /**
+     * Membangun Pesawat Luar Angkasa 3D (Roket Futuristik dengan api pendorong)
+     */
+    function buildSpaceship3D() {
+      const ship = new THREE.Group();
+
+      // Badan utama roket
+      const bodyGeo = new THREE.CylinderGeometry(0.28, 0.42, 1.8, 20);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.6, roughness: 0.25 });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      ship.add(body);
+
+      // Hidung kerucut merah/biru
+      const noseGeo = new THREE.ConeGeometry(0.28, 0.72, 20);
+      const noseMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.45, roughness: 0.3 });
+      const nose = new THREE.Mesh(noseGeo, noseMat);
+      nose.position.y = 1.26;
+      ship.add(nose);
+
+      // Kokpit kaca cyan bercahaya
+      const cockpitGeo = new THREE.SphereGeometry(0.2, 16, 16);
+      const cockpitMat = new THREE.MeshStandardMaterial({
+        color: 0x00f0ff,
+        emissive: 0x00b4d8,
+        emissiveIntensity: 0.9,
+        roughness: 0.1
+      });
+      const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
+      cockpit.position.set(0, 0.38, 0.22);
+      ship.add(cockpit);
+
+      // 3 Sayap aerodinamis
+      const wingGeo = new THREE.BoxGeometry(0.08, 0.65, 0.55);
+      const wingMat = new THREE.MeshStandardMaterial({ color: 0x7b2cbf, metalness: 0.5, roughness: 0.35 });
+      for (let i = 0; i < 3; i++) {
+        const angle = (i * Math.PI * 2) / 3;
+        const wing = new THREE.Mesh(wingGeo, wingMat);
+        wing.position.set(Math.sin(angle) * 0.44, -0.58, Math.cos(angle) * 0.44);
+        wing.rotation.y = angle;
+        ship.add(wing);
+      }
+
+      // Nosel mesin
+      const nozzleGeo = new THREE.CylinderGeometry(0.24, 0.16, 0.32, 16);
+      const nozzleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.3 });
+      const nozzle = new THREE.Mesh(nozzleGeo, nozzleMat);
+      nozzle.position.y = -1.02;
+      ship.add(nozzle);
+
+      // Api pendorong beranimasi
+      const flameGeo = new THREE.ConeGeometry(0.2, 0.85, 16);
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xff9e00, transparent: true, opacity: 0.9 });
+      thrustFlame = new THREE.Mesh(flameGeo, flameMat);
+      thrustFlame.rotation.x = Math.PI;
+      thrustFlame.position.y = -1.55;
+      ship.add(thrustFlame);
+
+      ship.rotation.z = -0.55;
+      ship.rotation.x = 0.25;
+      return ship;
+    }
+
+    /**
+     * Membuat efek Nebula Galaksi 3D warna biru luar angkasa & ungu kosmik
+     */
+    function buildNebulaClouds() {
+      const group = new THREE.Group();
+      const colors = [
+        'rgba(123, 44, 191, 0.22)',
+        'rgba(0, 180, 216, 0.18)',
+        'rgba(59, 130, 246, 0.18)',
+        'rgba(157, 78, 221, 0.16)'
+      ];
+      for (let i = 0; i < 10; i++) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
+        g.addColorStop(0, colors[i % colors.length]);
+        g.addColorStop(1, 'rgba(3, 6, 20, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+        const sprite = new THREE.Sprite(mat);
+        sprite.position.set(
+          (Math.random() - 0.5) * 90,
+          (Math.random() - 0.5) * 50,
+          -45 - Math.random() * 45
+        );
+        const scale = 32 + Math.random() * 35;
+        sprite.scale.set(scale, scale, 1);
+        group.add(sprite);
+      }
+      return group;
+    }
+
+    /**
+     * Inisialisasi Scene 3D Three.js
+     */
+    function initThreeJS() {
+      const canvas = document.getElementById('bg-canvas');
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 400);
+      camera.position.set(0, 1.5, 14);
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setClearColor(0x030614, 1);
+
+      // Pencahayaan 3D Realistis
+      const ambientLight = new THREE.AmbientLight(0xcbe8ff, 0.52);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+      dirLight.position.set(16, 10, 18);
+      scene.add(dirLight);
+
+      const rimLight = new THREE.PointLight(0x7b2cbf, 1.2, 120);
+      rimLight.position.set(-18, -10, -10);
+      scene.add(rimLight);
+
+      // Pre-generate tekstur semua planet & Matahari
+      planetTextures['matahari'] = createPlanetTexture('matahari');
+      PLANETS_DATA.forEach(p => {
+        planetTextures[p.id] = createPlanetTexture(p.id);
+      });
+
+      // 1. Ribuan Bintang Berkelap-kelip (Points)
+      const starCount = 2600;
+      const starGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+      const palette = [
+        new THREE.Color(0xffffff),
+        new THREE.Color(0x90e0ef),
+        new THREE.Color(0xc77dff),
+        new THREE.Color(0xffe5b4)
+      ];
+      for (let i = 0; i < starCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 240;
+        positions[i * 3 + 1] = (Math.random() - 0.5) * 180;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 220;
+        const col = palette[i % palette.length];
+        colors[i * 3] = col.r;
+        colors[i * 3 + 1] = col.g;
+        colors[i * 3 + 2] = col.b;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const starMat = new THREE.PointsMaterial({ size: 0.42, vertexColors: true, transparent: true, opacity: 0.9 });
+      starField = new THREE.Points(starGeo, starMat);
+      scene.add(starField);
+
+      // 2. Nebula Galaksi
+      nebulaGroup = buildNebulaClouds();
+      scene.add(nebulaGroup);
+
+      // 3. Grup Halaman Cover (Beberapa planet berotasi + pesawat)
+      coverGroup = new THREE.Group();
+      const covEarth = buildPlanetMesh(PLANETS_DATA[2], 2.1);
+      covEarth.position.set(-6.8, 2.2, -5);
+      coverGroup.add(covEarth);
+
+      const covSaturn = buildPlanetMesh(PLANETS_DATA[5], 1.75);
+      covSaturn.position.set(7.5, -2.2, -7);
+      coverGroup.add(covSaturn);
+
+      const covMars = buildPlanetMesh(PLANETS_DATA[3], 1.15);
+      covMars.position.set(5.5, 4.0, -10);
+      coverGroup.add(covMars);
+
+      spaceshipGroup = buildSpaceship3D();
+      spaceshipGroup.position.set(0, 3.2, 2);
+      scene.add(spaceshipGroup);
+      scene.add(coverGroup);
+
+      // 4. Grup Simulasi Tata Surya 3D (Halaman Peta)
+      solarSystemGroup = new THREE.Group();
+      // Matahari bercahaya di tengah
+      const sunGeo = new THREE.SphereGeometry(3.2, 36, 36);
+      const sunMat = new THREE.MeshBasicMaterial({ map: planetTextures['matahari'] });
+      const sunMesh = new THREE.Mesh(sunGeo, sunMat);
+      solarSystemGroup.add(sunMesh);
+
+      const sunLight = new THREE.PointLight(0xffcf70, 2.2, 120);
+      solarSystemGroup.add(sunLight);
+
+      // 8 Planet + Garis Orbit Tipis
+      PLANETS_DATA.forEach((p, idx) => {
+        const orbitCurve = new THREE.RingGeometry(p.orbitDist - 0.04, p.orbitDist + 0.04, 96);
+        const orbitMat = new THREE.MeshBasicMaterial({
+          color: 0x00f0ff,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.18
+        });
+        const orbitRing = new THREE.Mesh(orbitCurve, orbitMat);
+        orbitRing.rotation.x = Math.PI / 2;
+        solarSystemGroup.add(orbitRing);
+
+        const miniRadius = Math.max(0.42, p.radius3D * 0.42);
+        const pMesh = buildPlanetMesh(p, miniRadius);
+        const startAngle = idx * 0.95;
+        pMesh.position.set(Math.cos(startAngle) * p.orbitDist, 0, Math.sin(startAngle) * p.orbitDist);
+        solarSystemGroup.add(pMesh);
+        solarOrbitMeshes.push({ mesh: pMesh, data: p, angle: startAngle });
+      });
+      solarSystemGroup.visible = false;
+      scene.add(solarSystemGroup);
+
+      // 5. Grup Fokus 1 Planet 3D (Halaman Materi & Misi)
+      focusGroup = new THREE.Group();
+      focusGroup.visible = false;
+      scene.add(focusGroup);
+
+      // Event Listener Drag Mouse & Touch pada Canvas
+      setupPointerControls(canvas);
+      window.addEventListener('resize', onWindowResize);
+    }
+
+    /**
+     * Memasang kontrol drag mouse & sentuh untuk memutar planet / tata surya 3D
+     */
+    function setupPointerControls(canvas) {
+      const onStart = (x, y) => {
+        if (sceneMode !== 'focus' && sceneMode !== 'peta') return;
+        isDragging = true;
+        prevPointer.x = x;
+        prevPointer.y = y;
+      };
+
+      const onMove = (x, y) => {
+        if (!isDragging) return;
+        const dx = x - prevPointer.x;
+        const dy = y - prevPointer.y;
+        targetRotY += dx * 0.008;
+        targetRotX = Math.max(-1.1, Math.min(1.1, targetRotX + dy * 0.006));
+        prevPointer.x = x;
+        prevPointer.y = y;
+      };
+
+      const onEnd = () => { isDragging = false; };
+
+      canvas.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchmove', e => {
+        if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', onEnd);
+    }
+
+    function zoom3D(dir) {
+      playSound('click');
+      if (sceneMode === 'peta') {
+        targetCamZ = Math.max(24, Math.min(72, targetCamZ + dir * 7));
+      } else {
+        targetCamZ = Math.max(4.8, Math.min(13.5, targetCamZ + dir * 1.3));
+      }
+    }
+
+    function resetCamera3D() {
+      playSound('click');
+      if (sceneMode === 'peta') {
+        targetRotX = 0.45;
+        targetRotY = 0;
+        targetCamZ = 44;
+      } else {
+        targetRotX = 0.18;
+        targetRotY = 0;
+        targetCamZ = 8.2;
+      }
+    }
+
+    function toggleRotation3D() {
+      playSound('click');
+      rotationPaused = !rotationPaused;
+      const btn = document.getElementById('pause-rot-btn');
+      btn.textContent = rotationPaused ? '▶ Putar' : '⏸ Jeda';
+    }
+
+    /**
+     * Menampilkan planet 3D tertentu pada mode fokus (Materi / Misi)
+     */
+    function setFocusPlanet3D(index) {
+      while (focusGroup.children.length > 0) {
+        focusGroup.remove(focusGroup.children[0]);
+      }
+      const p = PLANETS_DATA[index];
+      focusPlanetMesh = buildPlanetMesh(p, p.radius3D * 1.05);
+      focusGroup.add(focusPlanetMesh);
+      updateFocusPosition();
+    }
+
+    /**
+     * Menyesuaikan posisi planet 3D agar selalu rapi di layar laptop & HP
+     */
+    function updateFocusPosition() {
+      if (!focusGroup) return;
+      if (window.innerWidth >= 1024) {
+        focusGroup.position.set(-3.1, 0.1, 0);
+      } else {
+        focusGroup.position.set(0, 2.25, 0);
+      }
+    }
+
+    function setSceneMode(mode) {
+      sceneMode = mode;
+      coverGroup.visible = (mode === 'cover' || mode === 'ambient');
+      solarSystemGroup.visible = (mode === 'peta');
+      focusGroup.visible = (mode === 'focus');
+      spaceshipGroup.visible = (mode === 'cover' || mode === 'peta' || mode === 'ambient');
+
+      const camCtrl = document.getElementById('camera-controls');
+      if (mode === 'peta' || mode === 'focus') {
+        camCtrl.classList.remove('hidden');
+        camCtrl.classList.add('flex');
+      } else {
+        camCtrl.classList.add('hidden');
+        camCtrl.classList.remove('flex');
+      }
+
+      if (mode === 'peta') {
+        targetRotX = 0.48;
+        targetRotY = 0;
+        targetCamZ = window.innerWidth < 640 ? 54 : 44;
+        solarSystemGroup.position.set(0, window.innerWidth < 640 ? 5.5 : 4.5, 0);
+      } else if (mode === 'focus') {
+        targetRotX = 0.18;
+        targetRotY = 0;
+        targetCamZ = window.innerWidth < 640 ? 9.5 : 8.2;
+        updateFocusPosition();
+      } else {
+        targetCamZ = 14;
+      }
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      if (sceneMode === 'focus') updateFocusPosition();
+    }
+
+    /**
+     * Loop Animasi 3D Utama (dimulai saat window.onload)
+     */
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = performance.now() * 0.001;
+
+      // Rotasi galaksi bintang perlahan
+      if (starField) {
+        starField.rotation.y += 0.00025;
+        starField.rotation.x += 0.00008;
+      }
+
+      // Animasi api & gerak melayang pesawat luar angkasa 3D
+      if (spaceshipGroup && spaceshipGroup.visible) {
+        if (sceneMode === 'cover') {
+          spaceshipGroup.position.x = Math.cos(t * 0.65) * 4.5;
+          spaceshipGroup.position.y = 2.8 + Math.sin(t * 1.4) * 0.65;
+          spaceshipGroup.position.z = Math.sin(t * 0.65) * 2.5;
+          spaceshipGroup.rotation.y = -t * 0.65;
+        } else if (sceneMode === 'peta') {
+          spaceshipGroup.position.x = Math.cos(t * 0.45) * 15;
+          spaceshipGroup.position.y = 7.5 + Math.sin(t * 1.2) * 1.1;
+          spaceshipGroup.position.z = Math.sin(t * 0.45) * 15;
+          spaceshipGroup.rotation.y = -t * 0.45;
+        } else {
+          spaceshipGroup.position.x = Math.cos(t * 0.35) * 8;
+          spaceshipGroup.position.y = 3.5 + Math.sin(t * 0.9) * 0.8;
+          spaceshipGroup.position.z = -6;
+          spaceshipGroup.rotation.y = t * 0.4;
+        }
+        if (thrustFlame) {
+          thrustFlame.scale.y = 0.85 + Math.sin(t * 28) * 0.28;
+        }
+      }
+
+      // Rotasi planet di Cover
+      if (coverGroup && coverGroup.visible) {
+        coverGroup.children.forEach((p, idx) => {
+          p.rotation.y += 0.003 + idx * 0.0012;
+        });
+      }
+
+      // Interpolasi kamera lembut
+      currentCamZ += (targetCamZ - currentCamZ) * 0.08;
+      camera.position.z = currentCamZ;
+      currentRotX += (targetRotX - currentRotX) * 0.08;
+      currentRotY += (targetRotY - currentRotY) * 0.08;
+
+      // Mode Peta Tata Surya 3D
+      if (sceneMode === 'peta' && solarSystemGroup) {
+        solarSystemGroup.rotation.x = currentRotX;
+        solarSystemGroup.rotation.y = currentRotY;
+        if (!rotationPaused) {
+          solarOrbitMeshes.forEach(item => {
+            item.angle += item.data.orbitSpeed;
+            item.mesh.position.x = Math.cos(item.angle) * item.data.orbitDist;
+            item.mesh.position.z = Math.sin(item.angle) * item.data.orbitDist;
+            if (item.mesh.userData.sphere) {
+              item.mesh.userData.sphere.rotation.y += item.data.rotSpeed * 1.8;
+            }
+          });
+        }
+      }
+
+      // Mode Fokus 1 Planet 3D (Materi & Misi)
+      if (sceneMode === 'focus' && focusPlanetMesh) {
+        focusGroup.rotation.x = currentRotX;
+        focusGroup.rotation.y = currentRotY;
+        if (!rotationPaused && focusPlanetMesh.userData.sphere) {
+          const speed = PLANETS_DATA[currentPlanetIndex]?.rotSpeed || 0.006;
+          focusPlanetMesh.userData.sphere.rotation.y += speed;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       7. NAVIGASI ANTAR 9 HALAMAN & UPDATE HUD
+    ========================================================================== */
+    function updateHUD() {
+      const doneCount = Object.keys(state.completedMissions).length;
+      document.getElementById('hud-student-name').textContent = state.studentName;
+      document.getElementById('dash-student-name').textContent = state.studentName;
+      document.getElementById('hud-score').textContent = state.score;
+      document.getElementById('dash-score').textContent = state.score;
+      document.getElementById('hud-missions').textContent = `${doneCount}/8`;
+      document.getElementById('dash-missions').textContent = `${doneCount} / 8`;
+      document.getElementById('dash-eval-status').textContent = state.evalCompleted ? 'Selesai ✓' : 'Belum';
+    }
+
+    function navigateTo(pageId) {
+      playSound('warp');
+      state.currentPage = pageId;
+
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.add('active');
+
+      // Tampilkan / Sembunyikan HUD kiri sesuai halaman
+      const hudLeft = document.getElementById('hud-left');
+      const hudMapBtn = document.getElementById('hud-map-btn');
+      const hudHomeBtn = document.getElementById('hud-home-btn');
+      if (pageId === 'cover') {
+        hudLeft.classList.add('hidden');
+        hudLeft.classList.remove('flex');
+        hudMapBtn.classList.add('hidden');
+        hudMapBtn.classList.remove('flex');
+        hudHomeBtn.classList.add('hidden');
+        hudHomeBtn.classList.remove('flex');
+      } else {
+        hudLeft.classList.remove('hidden');
+        hudLeft.classList.add('flex');
+        hudMapBtn.classList.remove('hidden');
+        hudMapBtn.classList.add('flex');
+        hudHomeBtn.classList.remove('hidden');
+        hudHomeBtn.classList.add('flex');
+      }
+
+      // Sesuaikan Mode Scene 3D
+      if (pageId === 'cover') {
+        setSceneMode('cover');
+      } else if (pageId === 'peta') {
+        renderPlanetMap();
+        setSceneMode('peta');
+      } else if (pageId === 'materi') {
+        renderMaterialPage();
+        setSceneMode('focus');
+      } else if (pageId === 'misi') {
+        setSceneMode('focus');
+      } else if (pageId === 'evaluasi') {
+        renderEvalQuestion();
+        setSceneMode('ambient');
+      } else if (pageId === 'hasil') {
+        renderResultsPage();
+        setSceneMode('ambient');
+      } else {
+        setSceneMode('ambient');
+      }
+
+      updateHUD();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function startAdventure() {
+      const input = document.getElementById('student-name-input').value.trim();
+      state.studentName = input || 'Astronaut Muda';
+      playSound('complete');
+      showToast(`Selamat bertugas, ${state.studentName}! 🚀`, 'success');
+      navigateTo('dashboard');
+    }
+
+    /* =========================================================================
+       8. HALAMAN 5: RENDER PETA PETUALANGAN
+    ========================================================================== */
+    function renderPlanetMap() {
+      const grid = document.getElementById('planet-map-grid');
+      const doneCount = Object.keys(state.completedMissions).length;
+      document.getElementById('map-progress-text').textContent = `${doneCount} dari 8 planet`;
+      document.getElementById('map-progress-bar').style.width = `${(doneCount / 8) * 100}%`;
+
+      grid.innerHTML = PLANETS_DATA.map((p, idx) => {
+        const isDone = !!state.completedMissions[p.id];
+        return `
+          <div class="cockpit-card rounded-2xl p-4 flex flex-col justify-between ${isDone ? 'border-emerald-400/55' : ''}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-full shrink-0 shadow-inner border border-white/25" style="background: radial-gradient(circle at 30% 30%, #ffffff55, ${p.colorHex} 60%, #020617 100%);"></span>
+                  <div>
+                    <div class="font-display font-bold text-white text-sm">${p.order}. ${p.name}</div>
+                    <div class="text-[11px] text-cyan-300/90">${p.shortCat}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-slate-800 text-slate-300 border border-slate-600'}">
+                  ${isDone ? 'Misi Selesai ✓' : 'Belum Selesai'}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-300 line-clamp-2 mb-3">${p.tagline}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openMaterial(${idx})" class="btn-outline-neon py-2 px-2 rounded-xl text-[11px] font-bold text-center">
+                📖 Materi
+              </button>
+              <button onclick="openMission(${idx})" class="btn-neon py-2 px-2 rounded-xl text-[11px] font-bold text-white text-center">
+                ${isDone ? '↺ Ulangi Misi' : '🚀 Mulai Misi'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       9. HALAMAN 6: RENDER MATERI PEMBELAJARAN 3D
+    ========================================================================== */
+    function openMaterial(index) {
+      currentPlanetIndex = index;
+      setFocusPlanet3D(index);
+      navigateTo('materi');
+    }
+
+    function renderMaterialPage() {
+      const p = PLANETS_DATA[currentPlanetIndex];
+      setFocusPlanet3D(currentPlanetIndex);
+
+      // Tabs 8 Planet
+      const tabs = document.getElementById('material-planet-tabs');
+      tabs.innerHTML = PLANETS_DATA.map((item, idx) => {
+        const active = idx === currentPlanetIndex;
+        return `
+          <button onclick="openMaterial(${idx})" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${active ? 'bg-cyan-500/30 border border-cyan-300 text-white shadow' : 'bg-slate-900/60 border border-transparent text-slate-300 hover:border-cyan-400/40'}">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${item.colorHex}"></span>
+            ${item.name}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('mat-3d-badge').textContent = `PLANET KE-${p.order} • ${p.name.toUpperCase()}`;
+      document.getElementById('mat-category-badge').textContent = p.category;
+      document.getElementById('mat-planet-name').textContent = p.name.toUpperCase();
+      document.getElementById('mat-planet-tagline').textContent = p.tagline;
+      document.getElementById('mat-description').textContent = p.description;
+      document.getElementById('mat-funfact').textContent = p.funFact;
+
+      // Grid Statistik Fisik
+      document.getElementById('mat-stats-grid').innerHTML = p.stats.map(s => `
+        <div class="bg-slate-900/75 border border-cyan-400/20 rounded-xl p-2.5">
+          <div class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-semibold">${s.label}</div>
+          <div class="text-xs font-bold text-white mt-0.5 leading-snug">${s.val}</div>
+        </div>
+      `).join('');
+
+      const done = !!state.completedMissions[p.id];
+      document.getElementById('mat-start-mission-btn').textContent = done ? '↺ Ulangi Misi Planet Ini' : '🚀 Mulai Misi Planet Ini';
+    }
+
+    function prevPlanetMaterial() {
+      currentPlanetIndex = (currentPlanetIndex - 1 + PLANETS_DATA.length) % PLANETS_DATA.length;
+      playSound('click');
+      renderMaterialPage();
+    }
+
+    function nextPlanetMaterial() {
+      currentPlanetIndex = (currentPlanetIndex + 1) % PLANETS_DATA.length;
+      playSound('click');
+      renderMaterialPage();
+    }
+
+    /* =========================================================================
+       10. HALAMAN 7: MISI PETUALANGAN (2 TANTANGAN PER PLANET)
+    ========================================================================== */
+    function openMission(index) {
+      currentPlanetIndex = index;
+      state.activeMissionPlanetIdx = index;
+      state.activeMissionStep = 0;
+      state.activeMissionSelected = null;
+      state.activeMissionChecked = false;
+      setFocusPlanet3D(index);
+      navigateTo('misi');
+      renderMissionStep();
+    }
+
+    function renderMissionStep() {
+      const p = PLANETS_DATA[state.activeMissionPlanetIdx];
+      const qData = p.mission.questions[state.activeMissionStep];
+
+      document.getElementById('mission-question-box').classList.remove('hidden');
+      document.getElementById('mission-complete-box').classList.add('hidden');
+      document.getElementById('mission-planet-label').textContent = `MISI ${p.name.toUpperCase()}`;
+      document.getElementById('mission-step-badge').textContent = `Tantangan ${state.activeMissionStep + 1} dari 2`;
+      document.getElementById('mission-title').textContent = p.mission.title;
+      document.getElementById('mission-objective').textContent = p.mission.objective;
+      document.getElementById('mission-q-number').textContent = `Tantangan ${state.activeMissionStep + 1} / 2`;
+      document.getElementById('mission-q-text').textContent = qData.q;
+
+      const fb = document.getElementById('mission-feedback');
+      fb.classList.add('hidden');
+      document.getElementById('mission-check-btn').classList.remove('hidden');
+      document.getElementById('mission-next-btn').classList.add('hidden');
+
+      state.activeMissionSelected = null;
+      state.activeMissionChecked = false;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      document.getElementById('mission-options').innerHTML = qData.options.map((opt, idx) => `
+        <button onclick="selectMissionOption(${idx})" id="m-opt-${idx}" class="w-full text-left p-3.5 rounded-2xl bg-slate-900/75 border border-cyan-400/25 hover:border-cyan-300 transition flex items-start gap-3 text-xs sm:text-sm">
+          <span class="w-7 h-7 rounded-lg bg-slate-800 border border-cyan-400/35 font-display font-bold text-cyan-300 flex items-center justify-center shrink-0">${letters[idx]}</span>
+          <span class="text-slate-100 pt-0.5 leading-snug">${opt}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectMissionOption(idx) {
+      if (state.activeMissionChecked) return;
+      playSound('click');
+      state.activeMissionSelected = idx;
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`m-opt-${i}`);
+        if (!el) continue;
+        if (i === idx) {
+          el.classList.add('border-cyan-300', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40');
+        } else {
+          el.classList.remove('border-cyan-300', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40');
+        }
+      }
+    }
+
+    function checkMissionAnswer() {
+      if (state.activeMissionSelected === null) {
+        showToast('Pilih salah satu jawaban terlebih dahulu ya! 🚀', 'warn');
+        return;
+      }
+      if (state.activeMissionChecked) return;
+      state.activeMissionChecked = true;
+
+      const p = PLANETS_DATA[state.activeMissionPlanetIdx];
+      const qData = p.mission.questions[state.activeMissionStep];
+      const isCorrect = state.activeMissionSelected === qData.answer;
+      const fb = document.getElementById('mission-feedback');
+
+      // Warnai opsi benar & salah
+      const correctEl = document.getElementById(`m-opt-${qData.answer}`);
+      if (correctEl) correctEl.classList.add('border-emerald-400', 'bg-emerald-500/25');
+
+      if (isCorrect) {
+        playSound('correct');
+        state.score += 15;
+        state.missionCorrectTotal += 1;
+        fb.className = 'rounded-2xl p-4 mb-4 text-xs sm:text-sm leading-relaxed bg-emerald-500/20 border border-emerald-400/60 text-emerald-100';
+        fb.innerHTML = `<b class="text-emerald-300">✅ Jawaban Benar! (+15 Poin)</b><br/>${qData.explanation}`;
+      } else {
+        playSound('wrong');
+        state.missionWrongTotal += 1;
+        const wrongEl = document.getElementById(`m-opt-${state.activeMissionSelected}`);
+        if (wrongEl) wrongEl.classList.add('border-rose-400', 'bg-rose-500/25');
+        fb.className = 'rounded-2xl p-4 mb-4 text-xs sm:text-sm leading-relaxed bg-rose-500/20 border border-rose-400/60 text-rose-100';
+        fb.innerHTML = `<b class="text-rose-300">❌ Kurang Tepat!</b><br/>${qData.explanation}`;
+      }
+
+      fb.classList.remove('hidden');
+      document.getElementById('mission-check-btn').classList.add('hidden');
+      const nextBtn = document.getElementById('mission-next-btn');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.activeMissionStep === 0 ? 'Lanjut Tantangan 2 →' : 'Selesaikan Misi ✓';
+      updateHUD();
+    }
+
+    function nextMissionStep() {
+      playSound('click');
+      if (state.activeMissionStep === 0) {
+        state.activeMissionStep = 1;
+        renderMissionStep();
+      } else {
+        const p = PLANETS_DATA[state.activeMissionPlanetIdx];
+        const wasDone = !!state.completedMissions[p.id];
+        if (!wasDone) {
+          state.completedMissions[p.id] = true;
+          state.score += 20;
+        }
+        playSound('complete');
+        updateHUD();
+
+        document.getElementById('mission-question-box').classList.add('hidden');
+        document.getElementById('mission-complete-box').classList.remove('hidden');
+        document.getElementById('mission-complete-msg').textContent = wasDone
+          ? `Kamu telah berhasil menuntaskan ulang misi eksplorasi planet ${p.name}!`
+          : `Hebat, ${state.studentName}! Misi planet ${p.name} selesai dan kamu meraih bonus +20 poin!`;
+
+        const nextPlanetBtn = document.getElementById('mission-next-planet-btn');
+        if (state.activeMissionPlanetIdx < PLANETS_DATA.length - 1) {
+          const nextP = PLANETS_DATA[state.activeMissionPlanetIdx + 1];
+          nextPlanetBtn.textContent = `🚀 Lanjut ke ${nextP.name} →`;
+        } else {
+          nextPlanetBtn.textContent = '📝 Lanjut ke Evaluasi Akhir →';
+        }
+      }
+    }
+
+    function goToNextPlanetMission() {
+      if (state.activeMissionPlanetIdx < PLANETS_DATA.length - 1) {
+        openMaterial(state.activeMissionPlanetIdx + 1);
+      } else {
+        navigateTo('evaluasi');
+      }
+    }
+
+    /* =========================================================================
+       11. HALAMAN 8: EVALUASI PEMBELAJARAN (10 SOAL BERTINGKAT)
+    ========================================================================== */
+    function renderEvalQuestion() {
+      const qData = EVALUATION_QUESTIONS[state.evalIndex];
+      const total = EVALUATION_QUESTIONS.length;
+
+      document.getElementById('eval-progress-badge').textContent = `Soal ${state.evalIndex + 1} / ${total}`;
+      document.getElementById('eval-progress-bar').style.width = `${((state.evalIndex + 1) / total) * 100}%`;
+
+      const badge = document.getElementById('eval-difficulty-badge');
+      badge.textContent = `Tingkat: ${qData.level}`;
+      if (qData.level === 'Mudah') {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 border border-emerald-400/50 text-emerald-300';
+      } else if (qData.level === 'Sedang') {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 border border-amber-400/50 text-amber-300';
+      } else {
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 border border-rose-400/50 text-rose-300';
+      }
+
+      document.getElementById('eval-q-text').textContent = `${state.evalIndex + 1}. ${qData.q}`;
+      document.getElementById('eval-feedback').classList.add('hidden');
+      document.getElementById('eval-check-btn').classList.remove('hidden');
+      document.getElementById('eval-next-btn').classList.add('hidden');
+
+      state.evalSelected = null;
+      state.evalChecked = false;
+
+      const letters = ['A', 'B', 'C', 'D'];
+      document.getElementById('eval-options').innerHTML = qData.options.map((opt, idx) => `
+        <button onclick="selectEvalOption(${idx})" id="e-opt-${idx}" class="w-full text-left p-3.5 rounded-2xl bg-slate-900/75 border border-cyan-400/25 hover:border-cyan-300 transition flex items-start gap-3 text-xs sm:text-sm">
+          <span class="w-7 h-7 rounded-lg bg-slate-800 border border-cyan-400/35 font-display font-bold text-cyan-300 flex items-center justify-center shrink-0">${letters[idx]}</span>
+          <span class="text-slate-100 pt-0.5 leading-snug">${opt}</span>
+        </button>
+      `).join('');
+    }
+
+    function selectEvalOption(idx) {
+      if (state.evalChecked) return;
+      playSound('click');
+      state.evalSelected = idx;
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`e-opt-${i}`);
+        if (!el) continue;
+        if (i === idx) {
+          el.classList.add('border-cyan-300', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40');
+        } else {
+          el.classList.remove('border-cyan-300', 'bg-cyan-500/20', 'ring-2', 'ring-cyan-400/40');
+        }
+      }
+    }
+
+    function checkEvalAnswer() {
+      if (state.evalSelected === null) {
+        showToast('Silakan pilih jawaban A, B, C, atau D terlebih dahulu!', 'warn');
+        return;
+      }
+      if (state.evalChecked) return;
+      state.evalChecked = true;
+
+      const qData = EVALUATION_QUESTIONS[state.evalIndex];
+      const isCorrect = state.evalSelected === qData.answer;
+      const fb = document.getElementById('eval-feedback');
+
+      const correctEl = document.getElementById(`e-opt-${qData.answer}`);
+      if (correctEl) correctEl.classList.add('border-emerald-400', 'bg-emerald-500/25');
+
+      if (isCorrect) {
+        playSound('correct');
+        state.evalCorrect += 1;
+        state.score += 10;
+        fb.className = 'rounded-2xl p-4 mb-5 text-xs sm:text-sm leading-relaxed bg-emerald-500/20 border border-emerald-400/60 text-emerald-100';
+        fb.innerHTML = `<b class="text-emerald-300">✅ Tepat Sekali! (+10 Poin)</b><br/>${qData.explanation}`;
+      } else {
+        playSound('wrong');
+        state.evalWrong += 1;
+        const wrongEl = document.getElementById(`e-opt-${state.evalSelected}`);
+        if (wrongEl) wrongEl.classList.add('border-rose-400', 'bg-rose-500/25');
+        fb.className = 'rounded-2xl p-4 mb-5 text-xs sm:text-sm leading-relaxed bg-rose-500/20 border border-rose-400/60 text-rose-100';
+        fb.innerHTML = `<b class="text-rose-300">❌ Belum Tepat!</b><br/>${qData.explanation}`;
+      }
+
+      fb.classList.remove('hidden');
+      document.getElementById('eval-check-btn').classList.add('hidden');
+      const nextBtn = document.getElementById('eval-next-btn');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = state.evalIndex < EVALUATION_QUESTIONS.length - 1 ? 'Selanjutnya →' : 'Selesai & Lihat Hasil 🏆';
+      updateHUD();
+    }
+
+    function nextEvalQuestion() {
+      playSound('click');
+      if (state.evalIndex < EVALUATION_QUESTIONS.length - 1) {
+        state.evalIndex += 1;
+        renderEvalQuestion();
+      } else {
+        state.evalCompleted = true;
+        playSound('complete');
+        navigateTo('hasil');
+      }
+    }
+
+    function confirmRestartEval() {
+      openConfirmModal(
+        'Ulangi Evaluasi?',
+        'Apakah kamu ingin mengulang 10 soal evaluasi dari soal nomor 1?',
+        () => {
+          state.evalIndex = 0;
+          state.evalCorrect = 0;
+          state.evalWrong = 0;
+          state.evalCompleted = false;
+          renderEvalQuestion();
+          showToast('Evaluasi dimulai ulang dari Soal 1! 📝');
+        }
+      );
+    }
+
+    /* =========================================================================
+       12. HALAMAN 9: HASIL PETUALANGAN & LENCANA ASTRONAUT SVG
+    ========================================================================== */
+    function renderResultsPage() {
+      const doneMissions = Object.keys(state.completedMissions).length;
+      const totalCorrect = state.missionCorrectTotal + state.evalCorrect;
+      const totalWrong = state.missionWrongTotal + state.evalWrong;
+      const totalAnswered = totalCorrect + totalWrong;
+      const percent = totalAnswered > 0 ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
+
+      document.getElementById('res-student-name').textContent = state.studentName;
+      document.getElementById('res-missions').textContent = `${doneMissions} / 8`;
+      document.getElementById('res-correct').textContent = totalCorrect;
+      document.getElementById('res-wrong').textContent = totalWrong;
+      document.getElementById('res-score').textContent = state.score;
+      document.getElementById('res-percent').textContent = `${percent}%`;
+
+      let rank = '';
+      let desc = '';
+      let primaryCol = '';
+      let accentCol = '';
+      let iconEmoji = '';
+
+      if (percent >= 85) {
+        rank = 'Komandan Galaksi (Lencana Emas)';
+        desc = 'Luar biasa! Pemahamanmu tentang 8 planet di Tata Surya sangat mendalam dan akurat.';
+        primaryCol = '#f59e0b';
+        accentCol = '#fef08a';
+        iconEmoji = '👑';
+      } else if (percent >= 70) {
+        rank = 'Kapten Bintang (Lencana Perak)';
+        desc = 'Hebat! Kamu sudah menguasai sebagian besar karakteristik planet Terestrial dan Jovian.';
+        primaryCol = '#94a3b8';
+        accentCol = '#f1f5f9';
+        iconEmoji = '⭐';
+      } else if (percent >= 50) {
+        rank = 'Penjelajah Kosmik (Lencana Perunggu)';
+        desc = 'Bagus! Terus jelajahi materi planet 3D untuk meningkatkan ketepatan jawabanmu.';
+        primaryCol = '#d97706';
+        accentCol = '#fed7aa';
+        iconEmoji = '🚀';
+      } else {
+        rank = 'Kadet Luar Angkasa (Lencana Semangat Belajar)';
+        desc = 'Jangan menyerah seperti ilmuwan Asaph Hall! Pelajari lagi materi planet dan coba misi berikutnya.';
+        primaryCol = '#38bdf8';
+        accentCol = '#bae6fd';
+        iconEmoji = '🌟';
+      }
+
+      document.getElementById('res-rank-title').textContent = rank;
+      document.getElementById('res-rank-desc').textContent = desc;
+
+      document.getElementById('res-badge-svg').innerHTML = `
+        <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_0_20px_rgba(251,191,36,0.45)]" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="70,8 88,46 130,52 99,80 107,122 70,102 33,122 41,80 10,52 52,46" fill="${primaryCol}" stroke="${accentCol}" stroke-width="4" stroke-linejoin="round"/>
+          <circle cx="70" cy="70" r="32" fill="#0f172a" stroke="${accentCol}" stroke-width="3"/>
+          <text x="70" y="80" text-anchor="middle" font-size="30">${iconEmoji}</text>
+        </svg>
+      `;
+    }
+
+    function confirmResetAll() {
+      openConfirmModal(
+        'Ulangi Seluruh Petualangan?',
+        'Skor, status 8 misi planet, dan hasil evaluasi akan direset ke awal. Lanjutkan?',
+        () => {
+          state.score = 0;
+          state.completedMissions = {};
+          state.missionCorrectTotal = 0;
+          state.missionWrongTotal = 0;
+          state.evalIndex = 0;
+          state.evalCorrect = 0;
+          state.evalWrong = 0;
+          state.evalCompleted = false;
+          updateHUD();
+          showToast('Petualangan direset! Selamat menjelajah kembali 🚀', 'success');
+          navigateTo('cover');
+        }
+      );
+    }
+
+    /* =========================================================================
+       13. INISIALISASI SAAT HALAMAN SELESAI DIMUAT
+    ========================================================================== */
+    window.onload = function () {
+      initThreeJS();
+      updateHUD();
+      animate();
+    };
+  </script>
+</body>
+</html>
